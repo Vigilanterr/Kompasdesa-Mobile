@@ -195,7 +195,8 @@ export const uploadProductPhoto = async (req: AuthRequest, res: Response) => {
     res.status(200).json({ message: 'Foto produk berhasil diupload', imageUrl });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Gagal mengupload foto ke Cloudinary' });
+    const message = (error as any)?.message ?? 'Gagal mengupload foto ke Cloudinary';
+    res.status(502).json({ error: 'Cloudinary: ' + message });
   }
 };
 
