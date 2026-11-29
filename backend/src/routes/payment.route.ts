@@ -36,7 +36,7 @@
  */
 import { Router } from 'express';
 import { createPayment, getPaymentById, handleMidtransWebhook } from '../controllers/payment.controller';
-import { authMiddleware } from '../middleware/auth.middleware';
+import { authMiddleware, role } from '../middleware/auth.middleware';
 
 const router = Router();
 
@@ -46,7 +46,7 @@ router.post('/webhook', (_req, res) => {
 
 router.use(authMiddleware);
 
-router.post('/', createPayment);
+router.post('/', role('pembeli'), createPayment);
 router.get('/:id', getPaymentById);
 
 export default router;
