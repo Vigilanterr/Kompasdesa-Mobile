@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../services/api.dart';
-import 'farmer/farmer_shell.dart';
-import 'shared/onboarding_screen.dart';
-import 'user/user_shell.dart';
+import '../../services/api.dart';
+import '../farmer/farmer_shell.dart';
+import '../shared/onboarding_screen.dart';
+import '../user/user_shell.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});

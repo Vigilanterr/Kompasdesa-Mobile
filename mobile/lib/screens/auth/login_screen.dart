@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_helpers.dart';
-import '../main_shell.dart';
+import '../shared/main_shell.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {

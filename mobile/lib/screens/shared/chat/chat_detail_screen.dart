@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_helpers.dart';
-import '../../core/app_theme.dart';
-import '../../services/api.dart';
-import '../../widgets/shared/common.dart';
+import '../../../core/app_helpers.dart';
+import '../../../core/app_theme.dart';
+import '../../../services/api.dart';
+import '../../../widgets/shared/common.dart';
 import '../negotiation/negotiation_detail_screen.dart';
 
 class ChatDetailScreen extends StatefulWidget {
