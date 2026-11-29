@@ -12,7 +12,7 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
   }
 
   const buyerId = req.user!.id;
-  const { alamat_pengiriman } = parsed.data;
+  const { alamat_pengiriman, item_ids } = parsed.data;
   const client = await pool.connect();
 
   try {
@@ -28,14 +28,17 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
 
     const cartId = cartResult.rows[0].id;
 
-    // Ambil semua item di keranjang beserta data produk
+    // Ambil item yang dipilih (atau seluruh keranjang bila item_ids kosong)
+    const itemCondition = item_ids
+      ? 'AND ci.id = ANY($2::bigint[])'
+      : '';
     const itemsResult = await client.query(
       `SELECT ci.*, p.farmer_id, p.harga, p.stok, p.status, p.nama_produk,
               COALESCE(ci.harga_satuan, p.harga) AS harga_efektif
        FROM cart_items ci
        JOIN products p ON ci.product_id = p.id
-       WHERE ci.cart_id = $1`,
-      [cartId]
+       WHERE ci.cart_id = $1 ${itemCondition}`,
+      item_ids ? [cartId, item_ids] : [cartId]
     );
 
     if (itemsResult.rows.length === 0) {
@@ -123,8 +126,15 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    // Kosongkan keranjang setelah checkout
-    await client.query('DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
+    // Hapus hanya item yang sudah diproses
+    if (item_ids) {
+      await client.query(
+        'DELETE FROM cart_items WHERE cart_id = $1 AND id = ANY($2::bigint[])',
+        [cartId, item_ids]
+      );
+    } else {
+      await client.query('DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
+    }
     await client.query('COMMIT');
 
     for (const order of orders) {

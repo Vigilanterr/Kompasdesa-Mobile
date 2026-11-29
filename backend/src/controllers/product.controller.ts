@@ -52,23 +52,25 @@ export const getProducts = async (req: Request, res: Response) => {
     conditions.push(clause(params.length));
   };
 
-  add(q.search, (p) => `nama_produk ILIKE '%' || $${p} || '%'`);
-  add(q.category_id, (p) => `category_id = $${p}`);
-  add(q.farmer_id, (p) => `farmer_id = $${p}`);
-  add(q.min_price, (p) => `harga >= $${p}`);
-  add(q.max_price, (p) => `harga <= $${p}`);
+  add(q.search, (p) => `p.nama_produk ILIKE '%' || $${p} || '%'`);
+  add(q.category_id, (p) => `p.category_id = $${p}`);
+  add(q.farmer_id, (p) => `p.farmer_id = $${p}`);
+  add(q.min_price, (p) => `p.harga >= $${p}`);
+  add(q.max_price, (p) => `p.harga <= $${p}`);
+  add(q.location, (p) => `COALESCE(fp.lokasi, u.alamat, '') ILIKE '%' || $${p} || '%'`);
   const supportsRating = await hasRatingColumn();
-  if (supportsRating) add(q.min_rating, (p) => `rating >= $${p}`);
-  add(q.status, (p) => `status = $${p}`);
+  if (supportsRating) add(q.min_rating, (p) => `p.rating >= $${p}`);
+  add(q.status, (p) => `p.status = $${p}`);
 
   const sorts: Record<string, string> = {
-    newest: 'created_at DESC',
-    price_asc: 'harga ASC',
-    price_desc: 'harga DESC',
-    ...(supportsRating ? { rating: 'rating DESC, created_at DESC' } : {}),
+    newest: 'p.created_at DESC',
+    price_asc: 'p.harga ASC',
+    price_desc: 'p.harga DESC',
+    ...(supportsRating ? { rating: 'p.rating DESC, p.created_at DESC' } : {}),
   };
   const orderBy = sorts[q.sort?.toString() ?? ''] ?? sorts.newest;
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+  const from = `FROM products p LEFT JOIN users u ON u.id = p.farmer_id LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id`;
 
   const pageRaw = Number(q.page);
   const limitRaw = Number(q.limit);
@@ -78,10 +80,10 @@ export const getProducts = async (req: Request, res: Response) => {
   try {
     const [result, count] = await Promise.all([
       pool.query(
-        `SELECT * FROM products ${where} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        `SELECT p.*, u.nama AS farmer_nama, COALESCE(fp.lokasi, u.alamat, '') AS lokasi ${from} ${where} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, perPage, (page - 1) * perPage],
       ),
-      pool.query(`SELECT COUNT(*)::int AS total FROM products ${where}`, params),
+      pool.query(`SELECT COUNT(*)::int AS total ${from} ${where}`, params),
     ]);
     res.status(200).json({
       products: result.rows,
