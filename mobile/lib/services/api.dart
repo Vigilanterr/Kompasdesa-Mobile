@@ -192,30 +192,62 @@ class Api {
   static Future<dynamic> updateProfile(Map<String, dynamic> data) =>
       _request('PUT', '/users/profile', body: data);
 
-  static Future<dynamic> uploadProfilePhoto(String base64Image) => _request(
-    'POST',
-    '/users/profile/photo',
-    body: {'image': base64Image},
-    timeout: const Duration(seconds: 60),
-  );
+  // ponytail: upload langsung ke preset unsigned Cloudinary, add when backend env bisa di-set di Vercel.
+  static const _cloudName = 'jtrzdjst';
+  static const _uploadPreset = 'kompasdesa_mobile';
+
+  static Future<String> _uploadPhoto(String dataUri, String folder) async {
+    if (!dataUri.startsWith('data:image/') || !dataUri.contains(';base64,')) {
+      throw const ApiException('Format foto tidak valid.');
+    }
+    late http.Response response;
+    try {
+      response = await http
+          .post(
+            Uri.https('api.cloudinary.com', '/v1_1/$_cloudName/image/upload'),
+            body: {
+              'file': dataUri,
+              'upload_preset': _uploadPreset,
+              'folder': 'kompasdesa/$folder',
+            },
+          )
+          .timeout(const Duration(seconds: 60));
+    } on TimeoutException {
+      throw const ApiException('Upload foto timeout. Coba lagi.');
+    } on Object {
+      throw const ApiException('Upload foto gagal. Periksa jaringan Anda.');
+    }
+    late Map<String, dynamic> body;
+    try {
+      body = jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw ApiException(
+        'Respon Cloudinary tidak valid',
+        statusCode: response.statusCode,
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message =
+          body['error']?['message']?.toString() ??
+          'Gagal mengupload foto ke Cloudinary';
+      throw ApiException(message, statusCode: response.statusCode);
+    }
+    final url = body['secure_url']?.toString();
+    if (url == null || url.isEmpty) {
+      throw const ApiException('URL foto tidak diterima Cloudinary.');
+    }
+    return url;
+  }
+
+  static Future<dynamic> uploadProfilePhoto(String base64Image) async {
+    final url = await _uploadPhoto(base64Image, 'users');
+    return updateProfile({'profile_image': url});
+  }
 
   static Future<String> uploadGenericPhoto(
     String base64Image, {
     String folder = 'general',
-  }) async {
-    final url = _map(
-      await _request(
-        'POST',
-        '/upload',
-        body: {'image': base64Image, 'folder': folder},
-        timeout: const Duration(seconds: 60),
-      ),
-    )['imageUrl']?.toString();
-    if (url == null || url.isEmpty) {
-      throw const ApiException('URL foto tidak diterima server.');
-    }
-    return url;
-  }
+  }) => _uploadPhoto(base64Image, folder);
 
   // PRODUCTS & CATEGORIES
   static Future<Map<String, dynamic>> productPage({
@@ -276,20 +308,8 @@ class Api {
   static Future<dynamic> deleteCategory(int id) =>
       _request('DELETE', '/categories/$id');
 
-  static Future<String> uploadProductPhoto(String base64Image) async {
-    final url = _map(
-      await _request(
-        'POST',
-        '/products/upload-photo',
-        body: {'image': base64Image},
-        timeout: const Duration(seconds: 60),
-      ),
-    )['imageUrl']?.toString();
-    if (url == null || url.isEmpty) {
-      throw const ApiException('URL foto tidak diterima server.');
-    }
-    return url;
-  }
+  static Future<String> uploadProductPhoto(String base64Image) =>
+      _uploadPhoto(base64Image, 'products');
 
   static Future<List<dynamic>> farmers({String? search}) async => _list(
     _map(
