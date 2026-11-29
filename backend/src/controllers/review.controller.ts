@@ -100,7 +100,7 @@ export const getReviews = async (req: AuthRequest, res: Response) => {
       ),
       pool.query(
         `SELECT COUNT(*)::int AS count, COALESCE(ROUND(AVG(rating)::numeric, 2), 0) AS average
-         FROM reviews WHERE ${where}`,
+         FROM reviews WHERE ${farmerId ? 'farmer_id' : 'product_id'} = $1`,
         [farmerId ?? productId],
       ),
     ]);

@@ -27,14 +27,15 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     _farmerId = id;
     if (id == null) return {'farmer': user, 'store': <String, dynamic>{}};
     final profile = await Api.farmerProfile(id);
+    final farmer = Map<String, dynamic>.from(profile['farmer']);
     final store = Map<String, dynamic>.from(profile['farmerProfile']);
-    if (!mounted) return {'farmer': profile['farmer'], 'store': store};
+    if (!mounted) return {'farmer': farmer, 'store': store};
     setState(() {
-      _storeName.text = '${store['nama_toko'] ?? ''}';
+      _storeName.text = '${store['nama_toko'] ?? farmer['nama'] ?? ''}';
       _location.text = '${store['lokasi'] ?? ''}';
-      _description.text = '${store['deskripsi'] ?? ''}';
+      _description.text = '${store['bio'] ?? store['deskripsi'] ?? ''}';
     });
-    return {'farmer': profile['farmer'], 'store': store};
+    return {'farmer': farmer, 'store': store};
   }
 
   @override
@@ -42,11 +43,12 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     super.initState();
     _future.then((data) {
       if (!mounted) return;
+      final farmer = Map<String, dynamic>.from(data['farmer']);
       final store = Map<String, dynamic>.from(data['store']);
       setState(() {
-        _storeName.text = '${store['nama_toko'] ?? ''}';
+        _storeName.text = '${store['nama_toko'] ?? farmer['nama'] ?? ''}';
         _location.text = '${store['lokasi'] ?? ''}';
-        _description.text = '${store['deskripsi'] ?? ''}';
+        _description.text = '${store['bio'] ?? store['deskripsi'] ?? ''}';
       });
     });
   }

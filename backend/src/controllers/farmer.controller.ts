@@ -1,5 +1,6 @@
 import pool from '../config/db';
 import { Request, Response } from 'express';
+import { AuthRequest } from '../middleware/auth.middleware';
 
 export const getFarmerProfile = async (req: Request, res: Response) => {
   const { userId } = req.params;
@@ -36,29 +37,33 @@ export const getFarmerProfile = async (req: Request, res: Response) => {
   }
 };
 
-export const updateFarmerProfile = async (req: Request, res: Response) => {
+export const updateFarmerProfile = async (req: AuthRequest, res: Response) => {
   const { userId } = req.params;
   const id = Number(userId);
-  const user = (req as any).user;
-  if (!user || Number(user.id) !== id || user.role !== 'petani') {
-    res.status(403).json({ error: 'Hanya pemilik profil petani yang dapat mengubahnya' });
-    return;
-  }
   if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ error: 'ID petani tidak valid' });
     return;
   }
+  if (!req.user || Number(req.user.id) !== id || req.user.role !== 'petani') {
+    res.status(403).json({ error: 'Hanya pemilik profil petani yang dapat mengubahnya' });
+    return;
+  }
+
   const {
-    nama, no_hp, alamat,
-    bio, lokasi, village, farming_experience, farm_area,
-    farming_method, foto_cover, verified,
+    nama, nama_toko, no_hp, alamat,
+    bio, deskripsi, lokasi, village, farming_experience, farm_area,
+    farming_method, foto_cover,
   } = req.body as any;
+
+  // Mobile mengirim nama_toko/deskripsi; backend lama memakai nama/bio.
+  const displayName = nama ?? nama_toko;
+  const bioValue = bio ?? deskripsi;
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
 
-    if (nama || no_hp !== undefined || alamat !== undefined) {
+    if (displayName !== undefined || no_hp !== undefined || alamat !== undefined) {
       await client.query(
         `UPDATE users
          SET nama = COALESCE($1, nama),
@@ -66,7 +71,7 @@ export const updateFarmerProfile = async (req: Request, res: Response) => {
              alamat = COALESCE($3, alamat),
              updated_at = NOW()
          WHERE id = $4`,
-        [nama ?? null, no_hp ?? null, alamat ?? null, id],
+        [displayName ?? null, no_hp ?? null, alamat ?? null, id],
       );
     }
 
@@ -77,11 +82,10 @@ export const updateFarmerProfile = async (req: Request, res: Response) => {
     if (existing.rows.length === 0) {
       await client.query(
         `INSERT INTO farmer_profiles (user_id, bio, lokasi, village,
-                 farming_experience, farm_area, farming_method, foto_cover, verified)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-        [id, bio ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
-          farm_area ?? null, farming_method ?? null, foto_cover ?? null,
-          verified === true],
+                 farming_experience, farm_area, farming_method, foto_cover)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [id, bioValue ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
+          farm_area ?? null, farming_method ?? null, foto_cover ?? null],
       );
     } else {
       await client.query(
@@ -93,13 +97,10 @@ export const updateFarmerProfile = async (req: Request, res: Response) => {
              farm_area = COALESCE($5, farm_area),
              farming_method = COALESCE($6, farming_method),
              foto_cover = COALESCE($7, foto_cover),
-             verified = COALESCE($8, verified),
              updated_at = NOW()
-         WHERE user_id = $9`,
-        [bio ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
-          farm_area ?? null, farming_method ?? null, foto_cover ?? null,
-          verified === true ? true : (verified === false ? false : null),
-          id],
+         WHERE user_id = $8`,
+        [bioValue ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
+          farm_area ?? null, farming_method ?? null, foto_cover ?? null, id],
       );
     }
 

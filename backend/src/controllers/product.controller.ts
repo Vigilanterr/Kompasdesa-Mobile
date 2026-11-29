@@ -4,6 +4,17 @@ import { AuthRequest } from "../middleware/auth.middleware";
 import { productIdSchema, productSchema } from "../validations/product.validations";
 import { uploadImage } from "../config/cloudinary";
 
+let ratingColumnCheck: Promise<boolean> | null = null;
+const hasRatingColumn = (): Promise<boolean> => {
+  if (!ratingColumnCheck) {
+    ratingColumnCheck = pool
+      .query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'products' AND column_name = 'rating'`)
+      .then((result) => result.rows.length > 0)
+      .catch(() => false);
+  }
+  return ratingColumnCheck;
+};
+
 export const createProduct = async (req: AuthRequest, res: Response) => {
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -46,14 +57,15 @@ export const getProducts = async (req: Request, res: Response) => {
   add(q.farmer_id, (p) => `farmer_id = $${p}`);
   add(q.min_price, (p) => `harga >= $${p}`);
   add(q.max_price, (p) => `harga <= $${p}`);
-  add(q.min_rating, (p) => `rating >= $${p}`);
+  const supportsRating = await hasRatingColumn();
+  if (supportsRating) add(q.min_rating, (p) => `rating >= $${p}`);
   add(q.status, (p) => `status = $${p}`);
 
   const sorts: Record<string, string> = {
     newest: 'created_at DESC',
     price_asc: 'harga ASC',
     price_desc: 'harga DESC',
-    rating: 'rating DESC, created_at DESC',
+    ...(supportsRating ? { rating: 'rating DESC, created_at DESC' } : {}),
   };
   const orderBy = sorts[q.sort?.toString() ?? ''] ?? sorts.newest;
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
