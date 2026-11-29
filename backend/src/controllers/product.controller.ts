@@ -104,7 +104,14 @@ export const getProductById = async (req: Request, res: Response) => {
   }
 
   try {
-    const result = await pool.query("SELECT * FROM products WHERE id = $1", [parsed.data.id]);
+    const result = await pool.query(
+      `SELECT p.*, u.nama AS farmer_nama,
+              p.rating AS rating_rata_rata, p.review_count AS jumlah_ulasan
+       FROM products p
+       LEFT JOIN users u ON u.id = p.farmer_id
+       WHERE p.id = $1`,
+      [parsed.data.id],
+    );
     if (result.rows.length === 0) {
       res.status(404).json({ error: "Produk tidak ditemukan" });
       return;

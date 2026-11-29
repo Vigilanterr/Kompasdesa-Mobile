@@ -17,6 +17,7 @@ import farmerRoutes from './routes/farmer.route';
 import harvestRoutes from './routes/harvest.route';
 import reviewRoutes from './routes/review.route';
 import notificationRoutes from './routes/notification.route';
+import uploadRoutes from './routes/upload.route';
 
 const PORT = process.env.PORT || 5000;
 const isVercel = process.env.VERCEL === '1';
@@ -57,6 +58,7 @@ app.use('/api/farmers', farmerRoutes);
 app.use('/api/harvests', harvestRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/upload', uploadRoutes);
 
 if (isDocsEnabled()) {
   const CSS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/4.1.0/swagger-ui.min.css';

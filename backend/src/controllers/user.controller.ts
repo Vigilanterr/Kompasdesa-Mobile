@@ -1,8 +1,28 @@
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import pool from '../config/db';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { updateUserSchema } from '../validations/user.validations';
 import { uploadImage } from '../config/cloudinary';
+
+export const getFarmers = async (req: Request, res: Response) => {
+  const search = ((req.query.search as string) ?? '').trim().slice(0, 100);
+  try {
+    const result = await pool.query(
+      `SELECT id, nama, profile_image
+       FROM users
+       WHERE role = 'petani' AND ($1 = '' OR nama ILIKE '%' || $1 || '%')
+       ORDER BY nama ASC
+       LIMIT 20`,
+      [search],
+    );
+    res.status(200).json({
+      farmers: result.rows.map((row) => ({ ...row, id: Number(row.id) })),
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Terjadi kesalahan pada server' });
+  }
+};
 
 export const getProfile = async (req: AuthRequest, res: Response) => {
   try {

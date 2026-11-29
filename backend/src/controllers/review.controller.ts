@@ -3,11 +3,27 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { notify } from '../services/notification.service';
 
+const parseFotoUrls = (raw: unknown): string[] => {
+  let value: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((url): url is string => typeof url === 'string' && url.startsWith('http'))
+    .slice(0, 5);
+};
+
 export const createReview = async (req: AuthRequest, res: Response) => {
   const buyerId = req.user!.id;
-  const { order_id, rating, komentar } = req.body as any;
+  const { order_id, rating, komentar, foto_urls } = req.body as any;
   const orderId = Number(order_id);
   const nilai = Number(rating);
+  const fotoUrls = parseFotoUrls(foto_urls);
 
   if (!Number.isInteger(orderId) || !Number.isInteger(nilai) || nilai < 1 || nilai > 5) {
     res.status(400).json({ error: 'Rating harus antara 1 sampai 5' });
@@ -50,9 +66,9 @@ export const createReview = async (req: AuthRequest, res: Response) => {
     const farmerId = Number(order.rows[0].farmer_id);
 
     const review = await client.query(
-      `INSERT INTO reviews (order_id, buyer_id, farmer_id, product_id, rating, komentar)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [orderId, buyerId, farmerId, productId, nilai, komentar ?? null],
+      `INSERT INTO reviews (order_id, buyer_id, farmer_id, product_id, rating, komentar, foto_urls)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb) RETURNING *`,
+      [orderId, buyerId, farmerId, productId, nilai, komentar ?? null, JSON.stringify(fotoUrls)],
     );
 
     await client.query(
@@ -89,8 +105,8 @@ export const getReviews = async (req: AuthRequest, res: Response) => {
   try {
     const [rows, summary] = await Promise.all([
       pool.query(
-        `SELECT r.id, r.rating, r.komentar, r.created_at,
-                b.nama AS buyer_nama, p.nama_produk
+        `SELECT r.id, r.rating, r.komentar, r.foto_urls, r.created_at,
+                b.nama AS buyer_nama, b.profile_image AS buyer_image, p.nama_produk
          FROM reviews r
          JOIN users b ON b.id = r.buyer_id
          JOIN products p ON p.id = r.product_id
@@ -99,7 +115,8 @@ export const getReviews = async (req: AuthRequest, res: Response) => {
         [farmerId ?? productId],
       ),
       pool.query(
-        `SELECT COUNT(*)::int AS count, COALESCE(ROUND(AVG(rating)::numeric, 2), 0) AS average
+        `SELECT COUNT(*)::int AS total_reviews,
+                COALESCE(ROUND(AVG(rating)::numeric, 2), 0) AS average_rating
          FROM reviews WHERE ${farmerId ? 'farmer_id' : 'product_id'} = $1`,
         [farmerId ?? productId],
       ),

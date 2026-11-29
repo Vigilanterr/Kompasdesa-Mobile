@@ -199,6 +199,24 @@ class Api {
     timeout: const Duration(seconds: 60),
   );
 
+  static Future<String> uploadGenericPhoto(
+    String base64Image, {
+    String folder = 'general',
+  }) async {
+    final url = _map(
+      await _request(
+        'POST',
+        '/upload',
+        body: {'image': base64Image, 'folder': folder},
+        timeout: const Duration(seconds: 60),
+      ),
+    )['imageUrl']?.toString();
+    if (url == null || url.isEmpty) {
+      throw const ApiException('URL foto tidak diterima server.');
+    }
+    return url;
+  }
+
   // PRODUCTS & CATEGORIES
   static Future<Map<String, dynamic>> productPage({
     String? search,
@@ -272,6 +290,17 @@ class Api {
     }
     return url;
   }
+
+  static Future<List<dynamic>> farmers({String? search}) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/users/farmers',
+        auth: false,
+        query: {if (search != null && search.isNotEmpty) 'search': search},
+      ),
+    )['farmers'],
+  );
 
   static Future<dynamic> createProduct(Map<String, dynamic> data) =>
       _request('POST', '/products', body: data);
@@ -428,6 +457,9 @@ class Api {
     },
   );
 
+  static Future<Map<String, dynamic>> startChatWithFarmer(int farmerId) async =>
+      _map(_map(await createChat(farmerId: farmerId))['chat']);
+
   static Future<Map<String, dynamic>> chatRoom(int id) async =>
       _map(_map(await _request('GET', '/chats/$id'))['chat']);
 
@@ -469,10 +501,16 @@ class Api {
     required int orderId,
     required int rating,
     String? comment,
+    List<String> photoUrls = const [],
   }) => _request(
     'POST',
     '/reviews',
-    body: {'order_id': orderId, 'rating': rating, 'komentar': comment},
+    body: {
+      'order_id': orderId,
+      'rating': rating,
+      'komentar': comment,
+      'foto_urls': photoUrls,
+    },
   );
 
   static Future<Map<String, dynamic>> reviews({

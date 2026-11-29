@@ -55,10 +55,13 @@
  *         description: Format foto salah
  */
 import { Router } from 'express';
-import { getProfile, updateProfile, uploadProfilePhoto } from '../controllers/user.controller';
+import { getFarmers, getProfile, updateProfile, uploadProfilePhoto } from '../controllers/user.controller';
 import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
+
+// Public: dipakai pembeli untuk mencari petani sebelum membuka chat.
+router.get('/farmers', getFarmers);
 
 router.use(authMiddleware);
 

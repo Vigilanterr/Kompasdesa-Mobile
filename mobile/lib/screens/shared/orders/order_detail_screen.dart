@@ -5,6 +5,18 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 
+class _ReviewInput {
+  final int rating;
+  final String comment;
+  final List<String> photos;
+
+  const _ReviewInput({
+    required this.rating,
+    required this.comment,
+    required this.photos,
+  });
+}
+
 class OrderDetailScreen extends StatefulWidget {
   final int id;
 
@@ -84,14 +96,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Future<void> _review() async {
-    final rating = await showDialog<int>(
+    final input = await showDialog<_ReviewInput>(
       context: context,
       builder: (context) => const _ReviewDialog(),
     );
-    if (rating == null) return;
+    if (input == null) return;
     final ok = await runAction(
       context,
-      () => Api.createReview(orderId: widget.id, rating: rating),
+      () => Api.createReview(
+        orderId: widget.id,
+        rating: input.rating,
+        comment: input.comment,
+        photoUrls: input.photos,
+      ),
       success: 'Terima kasih atas ulasan Anda',
     );
     if (ok) _reload();
@@ -367,6 +384,9 @@ class _ReviewDialog extends StatefulWidget {
 class _ReviewDialogState extends State<_ReviewDialog> {
   int _rating = 5;
   final _comment = TextEditingController();
+  final List<String> _photos = <String>[];
+  bool _uploading = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -374,31 +394,118 @@ class _ReviewDialogState extends State<_ReviewDialog> {
     super.dispose();
   }
 
+  Future<void> _addPhoto() async {
+    final base64 = await pickImageBase64(context);
+    if (base64 == null) return;
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+    try {
+      final url = await Api.uploadGenericPhoto(base64, folder: 'reviews');
+      if (!mounted) return;
+      setState(() => _photos.add(url));
+    } catch (e) {
+      if (mounted) setState(() => _error = pesanError(e));
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Beri ulasan'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(5, (index) {
-            return IconButton(
-              onPressed: () => setState(() => _rating = index + 1),
-              icon: Icon(
-                index < _rating ? Icons.star : Icons.star_border,
-                color: AppTheme.gold,
-                size: 30,
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(5, (index) {
+              return IconButton(
+                onPressed: () => setState(() => _rating = index + 1),
+                icon: Icon(
+                  index < _rating ? Icons.star : Icons.star_border,
+                  color: AppTheme.gold,
+                  size: 30,
+                ),
+              );
+            }),
+          ),
+          TextField(
+            controller: _comment,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Komentar (opsional)'),
+          ),
+          const SizedBox(height: 12),
+          if (_photos.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final url in _photos)
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: AppTheme.radius,
+                        child: Image.network(
+                          url,
+                          width: 72,
+                          height: 72,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 72,
+                            height: 72,
+                            color: AppTheme.softBackground,
+                            child: const Icon(
+                              Icons.image_not_supported_outlined,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 0,
+                        right: 0,
+                        child: InkWell(
+                          onTap: () => setState(() => _photos.remove(url)),
+                          child: const CircleAvatar(
+                            radius: 11,
+                            backgroundColor: Colors.black54,
+                            child: Icon(
+                              Icons.close,
+                              size: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          if (_photos.isNotEmpty) const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _uploading ? null : _addPhoto,
+            icon: _uploading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add_photo_alternate_outlined),
+            label: Text(_uploading ? 'Mengunggah...' : 'Tambah foto (maks. 5)'),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Colors.red, fontSize: 12),
               ),
-            );
-          }),
-        ),
-        TextField(
-          controller: _comment,
-          maxLines: 3,
-          decoration: const InputDecoration(labelText: 'Komentar (opsional)'),
-        ),
-      ],
+            ),
+        ],
+      ),
     ),
     actions: [
       TextButton(
@@ -406,7 +513,16 @@ class _ReviewDialogState extends State<_ReviewDialog> {
         child: const Text('Batal'),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, _rating),
+        onPressed: _photos.length > 5
+            ? null
+            : () => Navigator.pop(
+                context,
+                _ReviewInput(
+                  rating: _rating,
+                  comment: _comment.text.trim(),
+                  photos: List<String>.from(_photos),
+                ),
+              ),
         child: const Text('Kirim'),
       ),
     ],

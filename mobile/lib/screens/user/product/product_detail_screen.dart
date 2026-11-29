@@ -245,11 +245,69 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               else
                 ...reviews.map((raw) {
                   final r = Map<String, dynamic>.from(raw);
+                  final photos = List<dynamic>.from(r['foto_urls'] ?? []);
                   return Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.star, color: AppTheme.gold),
-                      title: Text('${r['rating'] ?? 0}/5'),
-                      subtitle: Text('${r['komentar'] ?? ''}'),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.star,
+                                color: AppTheme.gold,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 4),
+                              Text('${r['rating'] ?? 0}/5'),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${r['buyer_nama'] ?? ''}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if ('${r['komentar'] ?? ''}'.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text('${r['komentar']}'),
+                            ),
+                          if (photos.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: photos
+                                    .map(
+                                      (url) => ClipRRect(
+                                        borderRadius: AppTheme.radius,
+                                        child: Image.network(
+                                          '$url',
+                                          width: 64,
+                                          height: 64,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Container(
+                                            width: 64,
+                                            height: 64,
+                                            color: AppTheme.softBackground,
+                                            child: const Icon(
+                                              Icons
+                                                  .image_not_supported_outlined,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   );
                 }),
