@@ -32,7 +32,6 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
 
   const { nama, no_hp, alamat, profile_image } = parsed.data;
 
-  // Cek apakah ada data yang diupdate
   if (!nama && no_hp === undefined && alamat === undefined && profile_image === undefined) {
     res.status(400).json({ error: 'Tidak ada data yang diupdate' });
     return;
@@ -61,7 +60,6 @@ export const updateProfile = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// POST /api/users/profile/photo — upload foto profil baru (base64)
 export const uploadProfilePhoto = async (req: AuthRequest, res: Response) => {
   const { image } = req.body as any;
 
@@ -71,10 +69,8 @@ export const uploadProfilePhoto = async (req: AuthRequest, res: Response) => {
   }
 
   try {
-    // Upload ke Cloudinary dan dapatkan URL publik
     const imageUrl = await uploadImage(image, 'kompasdesa/users');
 
-    // Simpan URL ke database
     const result = await pool.query(
       "UPDATE users SET profile_image = $1, updated_at = NOW() WHERE id = $2 RETURNING id, nama, email, no_hp, alamat, role, profile_image",
       [imageUrl, req.user!.id]

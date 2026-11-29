@@ -2,6 +2,7 @@ import pool from "../config/db";
 import { Request, Response } from "express";
 import { AuthRequest } from "../middleware/auth.middleware";
 import { productIdSchema, productSchema } from "../validations/product.validations";
+import { uploadImage } from "../config/cloudinary";
 
 export const createProduct = async (req: AuthRequest, res: Response) => {
   const parsed = productSchema.safeParse(req.body);
@@ -10,15 +11,18 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     return;
   }
 
-  // Default status 'ready' — stok > 0 berarti tersedia
   const { category_id, nama_produk, deskripsi, harga, stok, satuan, foto_produk, status = "ready" } = parsed.data;
 
   try {
+    const fotoUrl = foto_produk.startsWith('data:image')
+      ? await uploadImage(foto_produk, 'kompasdesa/products')
+      : foto_produk;
+
     const result = await pool.query(
       `INSERT INTO products (farmer_id, category_id, nama_produk, deskripsi, harga, stok, satuan, foto_produk, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [req.user!.id, category_id, nama_produk, deskripsi, harga, stok, satuan, foto_produk, status]
+      [req.user!.id, category_id, nama_produk, deskripsi, harga, stok, satuan, fotoUrl, status]
     );
     res.status(201).json({ message: "Produk berhasil dibuat", product: result.rows[0] });
   } catch (error) {
@@ -77,6 +81,10 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
       res.status(404).json({ error: "Produk tidak ditemukan" });
       return;
     }
+    if (existing.rows[0].farmer_id !== req.user!.id) {
+      res.status(403).json({ error: "Bukan produk milik Anda" });
+      return;
+    }
 
     let newFoto = existing.rows[0].foto_produk;
     const setClauses: string[] = [];
@@ -84,10 +92,13 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
 
     for (const f of fields) {
       if (f === 'foto_produk') {
-        // Jika diganti gambar baru, pakai value baru; jika tidak, pakai yang lama
-        newFoto = bodyParsed.data[f] as string || newFoto;
+        const raw = bodyParsed.data[f] as string;
+        newFoto = raw.startsWith('data:image')
+          ? await uploadImage(raw, 'kompasdesa/products')
+          : raw;
+        setClauses.push(`foto_produk = $${values.length + 1}`);
+        values.push(newFoto);
       } else if (f === 'status') {
-        // Validasi lagi nilai status sebelum masuk query
         const s = bodyParsed.data[f] as string;
         if (s !== 'ready' && s !== 'sold_out') {
           res.status(400).json({ error: "Status harus 'ready' atau 'sold_out'" });
@@ -101,7 +112,6 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    // Auto-status berdasarkan stok saat update manual
     if (fields.includes('stok')) {
       const newStok = Number(bodyParsed.data.stok);
       setClauses.push(`status = CASE WHEN $${values.length + 1} > 0 THEN 'ready' ELSE 'sold_out' END`);
@@ -116,6 +126,21 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Terjadi kesalahan pada server" });
+  }
+};
+
+export const uploadProductPhoto = async (req: AuthRequest, res: Response) => {
+  const { image } = req.body as any;
+  if (!image || typeof image !== 'string' || !image.startsWith('data:image')) {
+    res.status(400).json({ error: 'Foto dalam format base64 wajib diunggah' });
+    return;
+  }
+  try {
+    const imageUrl = await uploadImage(image, 'kompasdesa/products');
+    res.status(200).json({ message: 'Foto produk berhasil diupload', imageUrl });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Gagal mengupload foto ke Cloudinary' });
   }
 };
 
