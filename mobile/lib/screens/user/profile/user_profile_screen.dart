@@ -5,10 +5,10 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
-import '../../../screens/shared/onboarding_screen.dart';
+import '../../shared/onboarding_screen.dart';
 import '../orders/user_orders_screen.dart';
-import '../../../screens/chat/chats_screen.dart';
-import '../../../screens/negotiation/negotiations_screen.dart';
+import '../../shared/chat/chats_screen.dart';
+import '../../shared/negotiation/negotiations_screen.dart';
 
 class UserProfileScreen extends StatefulWidget {
   const UserProfileScreen({super.key});

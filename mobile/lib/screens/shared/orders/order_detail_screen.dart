@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_helpers.dart';
-import '../../core/app_theme.dart';
-import '../../services/api.dart';
-import 'common.dart';
+import '../../../core/app_helpers.dart';
+import '../../../core/app_theme.dart';
+import '../../../services/api.dart';
+import '../../../widgets/shared/common.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final int id;

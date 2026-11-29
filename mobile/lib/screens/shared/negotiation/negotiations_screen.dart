@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_helpers.dart';
-import '../../core/app_theme.dart';
-import '../../services/api.dart';
-import '../../widgets/shared/common.dart';
-import '../../widgets/shared/notification_button.dart';
+import '../../../core/app_helpers.dart';
+import '../../../core/app_theme.dart';
+import '../../../services/api.dart';
+import '../../../widgets/shared/common.dart';
+import '../../../widgets/shared/notification_button.dart';
 import 'negotiation_detail_screen.dart';
 
 class NegotiationsScreen extends StatefulWidget {

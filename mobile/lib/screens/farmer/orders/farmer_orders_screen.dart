@@ -5,7 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
-import '../../../widgets/shared/order_detail_screen.dart';
+import '../../shared/orders/order_detail_screen.dart';
 
 class FarmerOrdersScreen extends StatefulWidget {
   const FarmerOrdersScreen({super.key});

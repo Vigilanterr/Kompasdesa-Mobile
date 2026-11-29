@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/app_helpers.dart';
 import '../../core/app_theme.dart';
 import '../../services/api.dart';
-import '../chat/chat_detail_screen.dart';
-import '../chat/chats_screen.dart';
-import '../negotiation/negotiation_detail_screen.dart';
+import './chat/chat_detail_screen.dart';
+import './chat/chats_screen.dart';
+import './negotiation/negotiation_detail_screen.dart';
 import '../user/orders/user_orders_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {

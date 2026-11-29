@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../core/app_helpers.dart';
-import '../../services/api.dart';
-import '../../widgets/shared/common.dart';
+import '../../../core/app_helpers.dart';
+import '../../../services/api.dart';
+import '../../../widgets/shared/common.dart';
 
 class NegotiationDetailScreen extends StatefulWidget {
   final int id;
