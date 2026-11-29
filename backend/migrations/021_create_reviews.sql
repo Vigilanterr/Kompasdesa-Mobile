@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS reviews (
+  id BIGSERIAL PRIMARY KEY,
+  order_id BIGINT NOT NULL UNIQUE REFERENCES orders(id) ON DELETE CASCADE,
+  buyer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  farmer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+  rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  komentar TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_farmer ON reviews (farmer_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews (product_id);

@@ -9,6 +9,7 @@ import {
 } from '../validations/chat.validations';
 import { getOrCreateRoom, roomForUser } from '../services/chat.service';
 import { negotiationCard } from '../services/negotiation.service';
+import { notify } from '../services/notification.service';
 
 const withCards = async (rows: any[]) => {
   const cards = new Map<number, any>();
@@ -203,6 +204,13 @@ export const sendMessage = async (req: AuthRequest, res: Response) => {
       [room.id, req.user!.id, bodyParsed.data.message]
     );
     await pool.query('UPDATE chat_rooms SET last_message_at = NOW(), updated_at = NOW() WHERE id = $1', [room.id]);
+    const recipientId = Number(room.buyer_id) === Number(req.user!.id)
+      ? Number(room.farmer_id)
+      : Number(room.buyer_id);
+    const preview = bodyParsed.data.message.length > 80
+      ? `${bodyParsed.data.message.substring(0, 80)}...`
+      : bodyParsed.data.message;
+    await notify(recipientId, 'chat', 'Pesan baru', preview, { room_id: Number(room.id) });
 
     res.status(201).json({ message: 'Pesan terkirim', chat_message: { ...result.rows[0], id: Number(result.rows[0].id) } });
   } catch (error) {

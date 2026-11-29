@@ -2,6 +2,7 @@ import { Response } from 'express';
 import pool from '../config/db';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { createOrderSchema, updateOrderStatusSchema, orderIdSchema } from '../validations/order.validations';
+import { notify } from '../services/notification.service';
 
 export const createOrder = async (req: AuthRequest, res: Response) => {
   const parsed = createOrderSchema.safeParse(req.body);
@@ -125,6 +126,12 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
     // Kosongkan keranjang setelah checkout
     await client.query('DELETE FROM cart_items WHERE cart_id = $1', [cartId]);
     await client.query('COMMIT');
+
+    for (const order of orders) {
+      await notify(Number(order.farmer_id), 'order', 'Pesanan baru masuk',
+        `Ada pesanan baru #${order.id} dengan total ${order.total_harga}.`,
+        { order_id: Number(order.id) });
+    }
 
     res.status(201).json({
       message: 'Pesanan berhasil dibuat',

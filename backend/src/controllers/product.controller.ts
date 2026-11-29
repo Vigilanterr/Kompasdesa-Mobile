@@ -31,10 +31,53 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const getProducts = async (_req: Request, res: Response) => {
+export const getProducts = async (req: Request, res: Response) => {
+  const q = req.query;
+  const conditions: string[] = [];
+  const params: any[] = [];
+  const add = (value: unknown, clause: (p: number) => string) => {
+    if (value === undefined || value === null || value === '') return;
+    params.push(value);
+    conditions.push(clause(params.length));
+  };
+
+  add(q.search, (p) => `nama_produk ILIKE '%' || $${p} || '%'`);
+  add(q.category_id, (p) => `category_id = $${p}`);
+  add(q.farmer_id, (p) => `farmer_id = $${p}`);
+  add(q.min_price, (p) => `harga >= $${p}`);
+  add(q.max_price, (p) => `harga <= $${p}`);
+  add(q.min_rating, (p) => `rating >= $${p}`);
+  add(q.status, (p) => `status = $${p}`);
+
+  const sorts: Record<string, string> = {
+    newest: 'created_at DESC',
+    price_asc: 'harga ASC',
+    price_desc: 'harga DESC',
+    rating: 'rating DESC, created_at DESC',
+  };
+  const orderBy = sorts[q.sort?.toString() ?? ''] ?? sorts.newest;
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const pageRaw = Number(q.page);
+  const limitRaw = Number(q.limit);
+  const page = Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : 1;
+  const perPage = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 50) : 50;
+
   try {
-    const result = await pool.query("SELECT * FROM products ORDER BY created_at DESC");
-    res.status(200).json({ products: result.rows });
+    const [result, count] = await Promise.all([
+      pool.query(
+        `SELECT * FROM products ${where} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, perPage, (page - 1) * perPage],
+      ),
+      pool.query(`SELECT COUNT(*)::int AS total FROM products ${where}`, params),
+    ]);
+    res.status(200).json({
+      products: result.rows,
+      total: count.rows[0].total,
+      page,
+      per_page: perPage,
+      has_more: page * perPage < count.rows[0].total,
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Terjadi kesalahan pada server" });
