@@ -17,8 +17,8 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
   try {
     await client.query('BEGIN');
 
-    // Ambil cart pembeli
-    const cartResult = await client.query('SELECT id FROM carts WHERE buyer_id = $1', [buyerId]);
+    // Kunci cart untuk mencegah checkout ganda yang saling menimpa
+    const cartResult = await client.query('SELECT id FROM carts WHERE buyer_id = $1 FOR UPDATE', [buyerId]);
     if (cartResult.rows.length === 0) {
       await client.query('ROLLBACK');
       res.status(404).json({ error: 'Keranjang tidak ditemukan' });
@@ -29,7 +29,8 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
 
     // Ambil semua item di keranjang beserta data produk
     const itemsResult = await client.query(
-      `SELECT ci.*, p.farmer_id, p.harga, p.stok, p.nama_produk
+      `SELECT ci.*, p.farmer_id, p.harga, p.stok, p.status, p.nama_produk,
+              COALESCE(ci.harga_satuan, p.harga) AS harga_efektif
        FROM cart_items ci
        JOIN products p ON ci.product_id = p.id
        WHERE ci.cart_id = $1`,
@@ -42,17 +43,20 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    // Validasi stok dan cek status produk
+    // Validasi ulang stok & status dengan lock baris produk
     for (const item of itemsResult.rows) {
-      if (Number(item.stok) < Number(item.jumlah)) {
+      const locked = await client.query(
+        'SELECT stok, status FROM products WHERE id = $1 FOR UPDATE',
+        [item.product_id]
+      );
+      if (locked.rows.length === 0 || locked.rows[0].status === 'sold_out') {
         await client.query('ROLLBACK');
-        res.status(400).json({ error: `Stok ${item.product_id} tidak mencukupi` });
+        res.status(400).json({ error: `Produk ${item.nama_produk} sedang tidak tersedia` });
         return;
       }
-      // Blok jika produk sudah sold_out
-      if (item.status === 'sold_out') {
+      if (Number(locked.rows[0].stok) < Number(item.jumlah)) {
         await client.query('ROLLBACK');
-        res.status(400).json({ error: `Produk ${item.nama_produk} sedang sold out` });
+        res.status(400).json({ error: `Stok ${item.product_id} tidak mencukupi` });
         return;
       }
     }
@@ -73,10 +77,10 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
       const farmerId = Number(farmerIdStr);
       const farmerItems = farmers[farmerId];
 
-      // Hitung total harga pesanan ini
+      // Total memakai harga efektif (snapshot negosiasi bila ada)
       let totalHarga = 0;
       for (const item of farmerItems) {
-        totalHarga += Number(item.harga) * Number(item.jumlah);
+        totalHarga += Number(item.harga_efektif) * Number(item.jumlah);
       }
 
       // Buat pesanan baru
@@ -91,19 +95,24 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
       orders.push(order);
 
       for (const item of farmerItems) {
-        const subtotal = (Number(item.harga) * Number(item.jumlah)).toFixed(2);
+        const subtotal = (Number(item.harga_efektif) * Number(item.jumlah)).toFixed(2);
 
         await client.query(
           `INSERT INTO order_items (order_id, product_id, nama_produk, jumlah, harga_satuan, subtotal)
            VALUES ($1, $2, $3, $4, $5, $6)`,
-          [order.id, item.product_id, item.nama_produk, item.jumlah, item.harga, subtotal]
+          [order.id, item.product_id, item.nama_produk, item.jumlah, item.harga_efektif, subtotal]
         );
 
-        // Kurangi stok (cast ke integer karena cart_items.jumlah bertipe NUMERIC)
-        await client.query(
-          'UPDATE products SET stok = stok - $1::numeric::int WHERE id = $2',
+        // Kurangi stok secara atomik (cart_items.jumlah bertipe NUMERIC)
+        const stokUpdate = await client.query(
+          'UPDATE products SET stok = stok - $1::numeric::int WHERE id = $2 AND stok >= $1::numeric::int',
           [item.jumlah, item.product_id]
         );
+        if (stokUpdate.rowCount === 0) {
+          await client.query('ROLLBACK');
+          res.status(400).json({ error: `Stok ${item.product_id} tidak mencukupi` });
+          return;
+        }
 
         // Update status produk otomatis: stok habis → sold_out
         await client.query(
