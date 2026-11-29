@@ -296,5 +296,8 @@ Future<String?> pickImageBase64(BuildContext context) async {
   );
   if (image == null) return null;
   final bytes = await image.readAsBytes();
-  return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+  final mime =
+      image.mimeType ??
+      (image.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+  return 'data:$mime;base64,${base64Encode(bytes)}';
 }

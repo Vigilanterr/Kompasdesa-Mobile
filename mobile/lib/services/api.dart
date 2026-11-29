@@ -61,6 +61,7 @@ class Api {
     Map<String, dynamic>? body,
     Map<String, String>? query,
     bool auth = true,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     Map<String, String>? params;
     if (query != null && query.isNotEmpty) {
@@ -191,8 +192,12 @@ class Api {
   static Future<dynamic> updateProfile(Map<String, dynamic> data) =>
       _request('PUT', '/users/profile', body: data);
 
-  static Future<dynamic> uploadProfilePhoto(String base64Image) =>
-      _request('POST', '/users/profile/photo', body: {'image': base64Image});
+  static Future<dynamic> uploadProfilePhoto(String base64Image) => _request(
+    'POST',
+    '/users/profile/photo',
+    body: {'image': base64Image},
+    timeout: const Duration(seconds: 60),
+  );
 
   // PRODUCTS & CATEGORIES
   static Future<Map<String, dynamic>> productPage({
@@ -253,15 +258,20 @@ class Api {
   static Future<dynamic> deleteCategory(int id) =>
       _request('DELETE', '/categories/$id');
 
-  static Future<String> uploadProductPhoto(String base64Image) async =>
-      _map(
-        await _request(
-          'POST',
-          '/products/upload-photo',
-          body: {'image': base64Image},
-        ),
-      )['imageUrl']?.toString() ??
-      '';
+  static Future<String> uploadProductPhoto(String base64Image) async {
+    final url = _map(
+      await _request(
+        'POST',
+        '/products/upload-photo',
+        body: {'image': base64Image},
+        timeout: const Duration(seconds: 60),
+      ),
+    )['imageUrl']?.toString();
+    if (url == null || url.isEmpty) {
+      throw const ApiException('URL foto tidak diterima server.');
+    }
+    return url;
+  }
 
   static Future<dynamic> createProduct(Map<String, dynamic> data) =>
       _request('POST', '/products', body: data);

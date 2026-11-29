@@ -88,6 +88,7 @@ export const uploadProfilePhoto = async (req: AuthRequest, res: Response) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Gagal mengupload foto ke Cloudinary' });
+    const message = (error as any)?.message ?? 'Gagal mengupload foto ke Cloudinary';
+    res.status(502).json({ error: 'Cloudinary: ' + message });
   }
 };
