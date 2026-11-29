@@ -91,6 +91,7 @@ import {
   getProductById,
   getProducts,
   updateProduct,
+  uploadProductPhoto,
 } from "../controllers/product.controller";
 import { authMiddleware, role } from "../middleware/auth.middleware";
 
@@ -102,6 +103,7 @@ router.get("/:id", getProductById);
 router.use(authMiddleware, role("petani"));
 
 router.post("/", createProduct);
+router.post("/upload-photo", uploadProductPhoto);
 router.put("/:id", updateProduct);
 router.delete("/:id", deleteProduct);
 

@@ -9,35 +9,48 @@ import productRoutes from './routes/product.route';
 import categoryRoutes from './routes/category.route';
 import cartRoutes from './routes/cart.route';
 import orderRoutes from './routes/order.route';
+import chatRoutes from './routes/chat.route';
+import negotiationRoutes from './routes/negotiation.route';
+import paymentRoutes from './routes/payment.route';
 import dashboardRoutes from './routes/dashboard.route';
 
 const PORT = process.env.PORT || 5000;
 const isVercel = process.env.VERCEL === '1';
 const app = express();
 
-// Di belakang reverse proxy (Nginx/Cloudflare) agar req.protocol = https
-app.set('trust proxy', 1);
-app.disable('x-powered-by');
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-app.use(express.json({ limit: '1mb' }));
-
-app.get('/', (_req, res) => {
-  res.json({ message: 'KompasDesa API is running' });
+// CORS: allow all origins (mobile web + API clients). Upgrade: restrict to known frontends via process.env.
+app.use((_req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (_req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
 });
 
-// API Routes
+app.get('/', (_req, res) => {
+  res.json({ message: 'bERHASIL' });
+}); 
+
+
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/chats', chatRoutes);
+app.use('/api/negotiations', negotiationRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 
-// API Docs (Swagger) — di production dilindungi Basic Auth & bisa dimatikan via env
 if (isDocsEnabled()) {
-  // Vercel tidak mengirim aset statis dari node_modules -> pakai CDN.
-  // ponytail: fallback ke aset lokal jika pindah ke server non-serverless.
   const CSS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/4.1.0/swagger-ui.min.css';
   const JS_URLS = [
     'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/4.1.0/swagger-ui-bundle.js',
@@ -55,7 +68,6 @@ if (isDocsEnabled()) {
       customCssUrl: CSS_URL,
       customJs: JS_URLS,
       swaggerOptions: {
-        // Jangan simpan JWT di localStorage browser saat production
         persistAuthorization: !isVercel && process.env.NODE_ENV !== 'production',
         displayRequestDuration: true,
       },

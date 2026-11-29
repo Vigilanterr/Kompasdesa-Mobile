@@ -17,10 +17,10 @@ export const createMidtransTransaction = async (params: {
             ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
-        const orderId = `ORDER-${params.order_id}-${Date.now()}`;
+        const midtransOrderId = `ORDER-${params.order_id}-${Date.now()}`;
         const payload = {
             transaction_details: {
-                order_id: orderId,
+                order_id: midtransOrderId,
                 gross_amount: Math.round(params.gross_amount),
             },
             customer_details: {
@@ -45,7 +45,12 @@ export const createMidtransTransaction = async (params: {
         }
 
         const data = await response.json() as any;
-        return data.token || null;
+        if (!data.token) return null;
+        return {
+            token: data.token as string,
+            redirectUrl: (data.redirect_url as string) || null,
+            midtransOrderId,
+        };
     } catch (error) {
         console.error('Error membuat transaksi Midtrans:', error);
         return null;

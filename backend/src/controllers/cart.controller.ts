@@ -15,7 +15,9 @@ export const getCart = async (req: AuthRequest, res: Response) => {
 
     // Ambil semua item di keranjang beserta data produk
     const items = await pool.query(
-      `SELECT ci.id, ci.product_id, ci.jumlah, p.nama_produk, p.harga, p.stok, p.satuan, p.status
+      `SELECT ci.id, ci.product_id, ci.jumlah, ci.harga_satuan, ci.negotiation_id,
+              p.nama_produk, p.harga, p.stok, p.satuan, p.status,
+              COALESCE(ci.harga_satuan, p.harga) AS harga_efektif
        FROM cart_items ci
        JOIN products p ON ci.product_id = p.id
        WHERE ci.cart_id = $1
@@ -23,17 +25,22 @@ export const getCart = async (req: AuthRequest, res: Response) => {
       [cartId]
     );
 
-    // Hitung total harga
+    // Harga efektif: snapshot negosiasi dipakai, selain itu harga katalog.
     let total = 0;
     for (const item of items.rows) {
-      total += parseFloat(item.harga) * parseFloat(item.jumlah);
+      total += parseFloat(item.harga_efektif) * parseFloat(item.jumlah);
     }
 
     res.status(200).json({
       cart: {
         id: cartId,
         buyer_id: cart.rows[0].buyer_id,
-        items: items.rows,
+        items: items.rows.map((item) => ({
+          ...item,
+          id: Number(item.id),
+          product_id: Number(item.product_id),
+          negotiation_id: item.negotiation_id ? Number(item.negotiation_id) : null,
+        })),
         total: parseFloat(total.toFixed(2)),
       },
     });
@@ -76,16 +83,21 @@ export const addToCart = async (req: AuthRequest, res: Response) => {
 
     const cartId = cart.rows[0].id;
 
-    // Cek apakah produk sudah ada di keranjang
+    // Item biasa (bukan hasil negosiasi) yang sudah ada digabung, bukan item negosiasi.
     const existing = await pool.query(
-      'SELECT * FROM cart_items WHERE cart_id = $1 AND product_id = $2',
+      'SELECT * FROM cart_items WHERE cart_id = $1 AND product_id = $2 AND negotiation_id IS NULL',
       [cartId, product_id]
     );
 
     if (existing.rows.length > 0) {
+      const newJumlah = parseFloat(existing.rows[0].jumlah) + jumlah;
+      if (parseFloat(product.rows[0].stok) < newJumlah) {
+        res.status(400).json({ error: 'Stok tidak mencukupi' });
+        return;
+      }
       await pool.query(
-        'UPDATE cart_items SET jumlah = jumlah + $1 WHERE id = $2',
-        [jumlah, existing.rows[0].id]
+        'UPDATE cart_items SET jumlah = $1 WHERE id = $2',
+        [newJumlah, existing.rows[0].id]
       );
     } else {
       await pool.query(
@@ -116,6 +128,12 @@ export const updateCartItem = async (req: AuthRequest, res: Response) => {
     const item = await pool.query('SELECT * FROM cart_items WHERE id = $1', [idParsed.data.id]);
     if (item.rows.length === 0) {
       res.status(404).json({ error: 'Item keranjang tidak ditemukan' });
+      return;
+    }
+
+    // Item hasil negosiasi: harga & jumlah sudah terkunci di kesepakatan.
+    if (item.rows[0].negotiation_id !== null) {
+      res.status(400).json({ error: 'Item hasil negosiasi tidak dapat diubah; buat kesepakatan baru' });
       return;
     }
 

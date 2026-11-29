@@ -26,41 +26,50 @@ export const createPayment = async (req: AuthRequest, res: Response) => {
             res.status(403).json({ error: 'Akses ditolak' });
             return;
         }
-
-        // Cek apakah sudah ada pembayaran pending
-        const existing = await pool.query(
-            'SELECT * FROM payments WHERE order_id = $1 AND status = $2',
-            [order_id, 'pending']
-        );
-        if (existing.rows.length > 0) {
-            res.status(400).json({ error: 'Pembayaran masih pending' });
+        if (order.status === 'cancelled') {
+            res.status(400).json({ error: 'Pesanan sudah dibatalkan' });
             return;
         }
 
-        // Buat transaksi Midtrans
-        const snapToken = await createMidtransTransaction({
+        // Buat transaksi Midtrans baru (termasuk retry pending)
+        const midtrans = await createMidtransTransaction({
             order_id,
             gross_amount: Number(order.total_harga),
             customer_email: req.user!.email,
         });
 
-        if (!snapToken) {
+        if (!midtrans) {
             res.status(500).json({ error: 'Gagal membuat transaksi Midtrans' });
             return;
         }
 
-        // Simpan ke database — kolom di DB adalah transaction_id (bukan transaction_number)
-        const result = await pool.query(
-            `INSERT INTO payments (order_id, jumlah_pembayaran, status, transaction_id)
-             VALUES ($1, $2, $3, $4)
-             RETURNING *`,
-            [order_id, order.total_harga, 'pending', snapToken]
+        const pending = await pool.query(
+            'SELECT * FROM payments WHERE order_id = $1 AND status = $2 ORDER BY id DESC LIMIT 1',
+            [order_id, 'pending']
         );
+
+        let paymentRow;
+        if (pending.rows.length > 0) {
+            const upd = await pool.query(
+                `UPDATE payments SET transaction_id = $1, jumlah_pembayaran = $2, updated_at = NOW() WHERE id = $3 RETURNING *`,
+                [midtrans.midtransOrderId, order.total_harga, pending.rows[0].id]
+            );
+            paymentRow = upd.rows[0];
+        } else {
+            const ins = await pool.query(
+                `INSERT INTO payments (order_id, jumlah_pembayaran, status, transaction_id)
+                 VALUES ($1, $2, $3, $4)
+                 RETURNING *`,
+                [order_id, order.total_harga, 'pending', midtrans.midtransOrderId]
+            );
+            paymentRow = ins.rows[0];
+        }
 
         res.status(201).json({
             message: 'Pembayaran berhasil dibuat',
-            payment: result.rows[0],
-            snap_token: snapToken,
+            payment: paymentRow,
+            snap_token: midtrans.token,
+            redirect_url: midtrans.redirectUrl,
         });
     } catch (error) {
         console.error(error);
@@ -120,13 +129,22 @@ export const handleMidtransWebhook = async (req: Request, res: Response) => {
             return;
         }
 
-        const orderId = notification.order_id;
         const transactionStatus = notification.transaction_status;
+        // notification.order_id berbentuk `ORDER-{dbOrderId}-{ts}`
+        const orderIdMatch = typeof notification.order_id === 'string'
+            ? notification.order_id.match(/ORDER-(\d+)-/)
+            : null;
+        const dbOrderId = orderIdMatch ? Number(orderIdMatch[1]) : null;
 
-        const paymentResult = await pool.query(
-            'SELECT * FROM payments WHERE transaction_id = $1',
-            [notification.transaction_id]
-        );
+        const paymentResult = dbOrderId
+            ? await pool.query(
+                'SELECT * FROM payments WHERE order_id = $1 ORDER BY id DESC LIMIT 1',
+                [dbOrderId]
+              )
+            : await pool.query(
+                'SELECT * FROM payments WHERE transaction_id = $1',
+                [notification.transaction_id]
+              );
 
         if (paymentResult.rows.length === 0) {
             res.status(404).json({ error: 'Pembayaran tidak ditemukan' });
@@ -146,17 +164,18 @@ export const handleMidtransWebhook = async (req: Request, res: Response) => {
             newStatus = 'refunded';
         }
 
-        // Update hanya jika berubah
-        if (payment.status !== newStatus) {
-            await pool.query('UPDATE payments SET status = $1, updated_at = NOW() WHERE id = $2', [newStatus, payment.id]);
+        // Update status payment + catat Midtrans transaction_id asli
+        await pool.query(
+            'UPDATE payments SET status = $1, transaction_id = $2, updated_at = NOW() WHERE id = $3',
+            [newStatus, notification.transaction_id || payment.transaction_id, payment.id]
+        );
 
-            // Jika lunas, update status order jadi confirmed
-            if (newStatus === 'paid') {
-                await pool.query(
-                    "UPDATE orders SET status = 'confirmed', updated_at = NOW() WHERE id = $1",
-                    [orderId]
-                );
-            }
+        // Jika lunas, update status order jadi confirmed
+        if (newStatus === 'paid') {
+            await pool.query(
+                "UPDATE orders SET status = 'confirmed', updated_at = NOW() WHERE id = $1",
+                [payment.order_id]
+            );
         }
 
         res.status(200).json({ message: 'Notifikasi berhasil diproses' });

@@ -15,6 +15,6 @@ import { getDashboard } from '../controllers/dashboard.controller';
 
 const router = Router();
 
-router.get('/dashboard', authMiddleware, role('petani'), getDashboard);
+router.get('/', authMiddleware, role('petani'), getDashboard);
 
 export default router;
