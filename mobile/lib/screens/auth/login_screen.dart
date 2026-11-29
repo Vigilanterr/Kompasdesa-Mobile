@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../services/api.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_helpers.dart';
@@ -18,28 +19,31 @@ class _LoginScreenState extends State<LoginScreen> {
   final _password = TextEditingController();
   bool _obscurePassword = true;
   bool _loading = false;
+  String? _error;
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final result = await Api.login(
-        _email.text.trim(),
-        _password.text,
-      );
+      final result = await Api.login(_email.text.trim(), _password.text);
 
       final token = result['token'] ?? result['accessToken'];
       final user = result['user'];
 
-      if (token == null || user is! Map) {
-        throw Exception('Format response login tidak sesuai. Periksa response API.');
+      if (token == null || token.toString().isEmpty || user is! Map) {
+        throw Exception('Respons login tidak valid. Silakan coba lagi.');
+      }
+      final account = Map<String, dynamic>.from(user);
+      final role = account['role']?.toString();
+      if (role != 'petani' && role != 'pembeli') {
+        throw Exception('Role akun tidak dikenali. Hubungi administrator.');
       }
 
-      await Api.saveSession(
-        token.toString(),
-        Map<String, dynamic>.from(user),
-      );
+      await Api.saveSession(token.toString(), account);
 
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
@@ -48,12 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     } catch (e) {
-      if (mounted) {
-        showMessage(
-          context,
-          e.toString().replaceFirst('Exception: ', ''),
-        );
-      }
+      if (mounted) setState(() => _error = pesanError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -130,21 +129,22 @@ class _LoginScreenState extends State<LoginScreen> {
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _login(),
-                      decoration: _inputDecoration(
-                        hint: 'Masukkan password',
-                        icon: Icons.lock_outline,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
+                      decoration:
+                          _inputDecoration(
+                            hint: 'Masukkan password',
+                            icon: Icons.lock_outline,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
                           ),
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Password wajib diisi';
@@ -152,6 +152,37 @@ class _LoginScreenState extends State<LoginScreen> {
                         return null;
                       },
                     ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 18),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF2F0),
+                          borderRadius: AppTheme.radius,
+                          border: Border.all(color: const Color(0xFFF3C7C0)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              size: 18,
+                              color: Color(0xFFC0392B),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                _error!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFFC0392B),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 28),
                     SizedBox(
                       width: double.infinity,
@@ -188,11 +219,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: _loading
                               ? null
                               : () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const RegisterScreen(),
-                                    ),
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const RegisterScreen(),
                                   ),
+                                ),
                           child: const Text(
                             'Daftar sekarang',
                             style: TextStyle(fontWeight: FontWeight.w700),
@@ -237,10 +268,7 @@ class _BrandHeader extends StatelessWidget {
             ),
             Text(
               'Menghubungkan hasil bumi',
-              style: TextStyle(
-                color: Color(0xFF819087),
-                fontSize: 11,
-              ),
+              style: TextStyle(color: Color(0xFF819087), fontSize: 11),
             ),
           ],
         ),
@@ -255,13 +283,13 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        label,
-        style: const TextStyle(
-          fontWeight: FontWeight.w700,
-          color: AppTheme.darkGreen,
-          fontSize: 14,
-        ),
-      );
+    label,
+    style: const TextStyle(
+      fontWeight: FontWeight.w700,
+      color: AppTheme.darkGreen,
+      fontSize: 14,
+    ),
+  );
 }
 
 InputDecoration _inputDecoration({
@@ -284,7 +312,7 @@ InputDecoration _inputDecoration({
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: AppTheme.green, width: 1.5),
+      borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
     ),
   );
 }

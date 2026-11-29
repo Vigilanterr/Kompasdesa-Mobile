@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../services/api.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_helpers.dart';
@@ -44,10 +45,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } catch (e) {
       if (mounted) {
-        showMessage(
-          context,
-          e.toString().replaceFirst('Exception: ', ''),
-        );
+        showMessage(context, e.toString().replaceFirst('Exception: ', ''));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -112,10 +110,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         'Masukkan nama lengkap',
                         Icons.person_outline,
                       ),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                              ? 'Nama wajib diisi'
-                              : null,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Nama wajib diisi';
+                        }
+                        if (value.trim().length < 3) {
+                          return 'Nama minimal 3 karakter';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 17),
                     const _Label('Email'),
@@ -141,27 +144,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     const SizedBox(height: 17),
                     const _Label('Daftar sebagai'),
-                    const SizedBox(height: 8),
-                    Row(
+                    const SizedBox(height: 10),
+                    Column(
                       children: [
-                        Expanded(
-                          child: _RoleCard(
-                            title: 'Pembeli',
-                            subtitle: 'Cari hasil pertanian',
-                            icon: Icons.shopping_basket_outlined,
-                            selected: _role == 'pembeli',
-                            onTap: () => setState(() => _role = 'pembeli'),
-                          ),
+                        _RoleCard(
+                          title: 'Daftar sebagai Pembeli',
+                          description: 'Temukan hasil pertanian langsung dari petani, bandingkan komoditas, dan lakukan pemesanan dengan lebih mudah.',
+                          icon: Icons.shopping_basket_outlined,
+                          selected: _role == 'pembeli',
+                          onTap: () => setState(() => _role = 'pembeli'),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _RoleCard(
-                            title: 'Petani',
-                            subtitle: 'Jual hasil panen',
-                            icon: Icons.agriculture_outlined,
-                            selected: _role == 'petani',
-                            onTap: () => setState(() => _role = 'petani'),
-                          ),
+                        const SizedBox(height: 10),
+                        _RoleCard(
+                          title: 'Daftar sebagai Petani',
+                          description: 'Pasarkan hasil panen, kelola produk dan stok, serta terhubung langsung dengan pembeli.',
+                          icon: Icons.agriculture_outlined,
+                          selected: _role == 'petani',
+                          onTap: () => setState(() => _role = 'petani'),
                         ),
                       ],
                     ),
@@ -172,19 +171,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       controller: _password,
                       obscureText: _obscurePassword,
                       textInputAction: TextInputAction.next,
-                      decoration: _decoration(
-                        'Minimal 8 karakter',
-                        Icons.lock_outline,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(
-                            () => _obscurePassword = !_obscurePassword,
+                      decoration:
+                          _decoration(
+                            'Minimal 8 karakter',
+                            Icons.lock_outline,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
                           ),
-                          icon: Icon(_obscurePassword
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
-                        ),
-                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Password wajib diisi';
@@ -203,19 +205,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       obscureText: _obscureConfirm,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _register(),
-                      decoration: _decoration(
-                        'Ulangi password',
-                        Icons.lock_reset_outlined,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          onPressed: () => setState(
-                            () => _obscureConfirm = !_obscureConfirm,
+                      decoration:
+                          _decoration(
+                            'Ulangi password',
+                            Icons.lock_reset_outlined,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                () => _obscureConfirm = !_obscureConfirm,
+                              ),
+                              icon: Icon(
+                                _obscureConfirm
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
                           ),
-                          icon: Icon(_obscureConfirm
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined),
-                        ),
-                      ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
                           return 'Konfirmasi password wajib diisi';
@@ -262,11 +267,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           onPressed: _loading
                               ? null
                               : () => Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const LoginScreen(),
-                                    ),
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginScreen(),
                                   ),
+                                ),
                           child: const Text(
                             'Masuk',
                             style: TextStyle(fontWeight: FontWeight.w700),
@@ -291,25 +296,25 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        text,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: AppTheme.darkGreen,
-        ),
-      );
+    text,
+    style: const TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w700,
+      color: AppTheme.darkGreen,
+    ),
+  );
 }
 
 class _RoleCard extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final String description;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
   const _RoleCard({
     required this.title,
-    required this.subtitle,
+    required this.description,
     required this.icon,
     required this.selected,
     required this.onTap,
@@ -317,29 +322,91 @@ class _RoleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: selected ? AppTheme.green.withOpacity(.08) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selected ? AppTheme.green : const Color(0xFFE4EAE5),
-            width: selected ? 1.5 : 1,
+    return AnimatedScale(
+      scale: selected ? 1.0 : 0.985,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppTheme.radius,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppTheme.primary.withValues(alpha: 0.06)
+                : Colors.white,
+            borderRadius: AppTheme.radius,
+            border: Border.all(
+              color: selected ? AppTheme.primary : AppTheme.border,
+              width: selected ? 1.6 : 1,
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: selected ? AppTheme.green : Colors.grey, size: 25),
-            const SizedBox(height: 9),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-          ],
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: selected ? AppTheme.primary : AppTheme.softBackground,
+                  borderRadius: AppTheme.radius,
+                ),
+                child: Icon(
+                  icon,
+                  size: 22,
+                  color: selected ? Colors.white : AppTheme.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: selected
+                            ? AppTheme.primary
+                            : AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      child: Text(
+                        description,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          height: 1.45,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                child: selected
+                    ? const Icon(
+                        Icons.check_circle,
+                        key: ValueKey('on'),
+                        size: 19,
+                        color: AppTheme.primary,
+                      )
+                    : const Icon(
+                        Icons.radio_button_unchecked,
+                        key: ValueKey('off'),
+                        size: 19,
+                        color: AppTheme.border,
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -363,7 +430,7 @@ InputDecoration _decoration(String hint, IconData icon) {
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: AppTheme.green, width: 1.5),
+      borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
     ),
   );
 }

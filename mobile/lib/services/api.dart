@@ -1,14 +1,30 @@
+import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+
+  const ApiException(this.message, {this.statusCode});
+
+  @override
+  String toString() => message;
+}
+
 class Api {
   static const String baseUrl = 'https://backend.kompasdesa.site/api';
+  static const Duration timeout = Duration(seconds: 15);
 
   static Future<String?> get token async =>
       (await SharedPreferences.getInstance()).getString('token');
 
-  static Future<void> saveSession(String value, Map<String, dynamic> user) async {
+  static Future<void> saveSession(
+    String value,
+    Map<String, dynamic> user,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('token', value);
     await prefs.setString('user', jsonEncode(user));
@@ -17,7 +33,20 @@ class Api {
   static Future<Map<String, dynamic>?> get savedUser async {
     final raw = (await SharedPreferences.getInstance()).getString('user');
     if (raw == null) return null;
-    return Map<String, dynamic>.from(jsonDecode(raw));
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<String?> get role async =>
+      (await savedUser)?['role']?.toString();
+
+  static Future<bool> get hasSession async {
+    final value = await token;
+    return value != null && value.isNotEmpty && (await role) != null;
   }
 
   static Future<void> logout() async {
@@ -30,64 +59,134 @@ class Api {
     String method,
     String path, {
     Map<String, dynamic>? body,
+    Map<String, String>? query,
     bool auth = true,
   }) async {
-    final uri = Uri.parse('$baseUrl$path');
+    Map<String, String>? params;
+    if (query != null && query.isNotEmpty) {
+      params = Map<String, String>.from(query)
+        ..removeWhere((key, value) => value.isEmpty);
+      if (params.isEmpty) params = null;
+    }
+    final uri = Uri.parse('$baseUrl$path').replace(queryParameters: params);
     final headers = <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json',
     };
     if (auth) {
       final value = await token;
-      if (value != null) headers['Authorization'] = 'Bearer $value';
+      if (value != null && value.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $value';
+      }
     }
 
     late http.Response response;
-    switch (method) {
-      case 'GET':
-        response = await http.get(uri, headers: headers);
-        break;
-      case 'POST':
-        response = await http.post(uri, headers: headers, body: jsonEncode(body ?? {}));
-        break;
-      case 'PUT':
-        response = await http.put(uri, headers: headers, body: jsonEncode(body ?? {}));
-        break;
-      case 'PATCH':
-        response = await http.patch(uri, headers: headers, body: jsonEncode(body ?? {}));
-        break;
-      case 'DELETE':
-        response = await http.delete(uri, headers: headers);
-        break;
-      default:
-        throw Exception('HTTP method tidak didukung');
+    try {
+      final client = http.Client();
+      try {
+        final payload = body == null ? null : jsonEncode(body);
+        switch (method) {
+          case 'GET':
+            response = await client.get(uri, headers: headers).timeout(timeout);
+            break;
+          case 'POST':
+            response = await client
+                .post(uri, headers: headers, body: payload)
+                .timeout(timeout);
+            break;
+          case 'PUT':
+            response = await client
+                .put(uri, headers: headers, body: payload)
+                .timeout(timeout);
+            break;
+          case 'PATCH':
+            response = await client
+                .patch(uri, headers: headers, body: payload)
+                .timeout(timeout);
+            break;
+          case 'DELETE':
+            response = await client
+                .delete(uri, headers: headers)
+                .timeout(timeout);
+            break;
+          default:
+            throw ApiException('Metode HTTP tidak didukung');
+        }
+      } finally {
+        client.close();
+      }
+    } on ApiException {
+      rethrow;
+    } on http.ClientException {
+      throw const ApiException(
+        'Koneksi ke server gagal. Periksa jaringan Anda.',
+      );
+    } on TimeoutException catch (_) {
+      throw const ApiException('Server tidak merespons. Coba lagi nanti.');
+    } on Object {
+      throw const ApiException('Permintaan gagal. Silakan coba lagi.');
     }
 
     dynamic data;
-    try {
-      data = response.body.isEmpty ? {} : jsonDecode(response.body);
-    } catch (_) {
-      data = {'error': 'Response server tidak valid'};
+    if (response.body.isNotEmpty) {
+      try {
+        data = jsonDecode(response.body);
+      } catch (_) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return <String, dynamic>{};
+        }
+        throw const ApiException('Respons server tidak valid.');
+      }
+    } else {
+      data = <String, dynamic>{};
+    }
+
+    if (response.statusCode == 401) {
+      await logout();
+      throw const ApiException('Session berakhir. Silakan masuk kembali.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(data is Map ? data['error'] ?? 'Request gagal' : 'Request gagal');
+      final message = data is Map
+          ? (data['error'] ?? data['message'])?.toString()
+          : null;
+      throw ApiException(
+        message ?? 'Permintaan gagal (${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
     }
     return data;
   }
 
+  static Map<String, dynamic> _map(dynamic value) =>
+      value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+
+  static List<dynamic> _list(dynamic value) =>
+      value is List ? List<dynamic>.from(value) : <dynamic>[];
+
   // AUTH
-  static Future<Map<String, dynamic>> login(String email, String password) async =>
-      Map<String, dynamic>.from(await _request('POST', '/auth/login',
-          auth: false, body: {'email': email, 'password': password}));
+  static Future<Map<String, dynamic>> login(String email, String password) =>
+      _request(
+        'POST',
+        '/auth/login',
+        auth: false,
+        body: {'email': email, 'password': password},
+      ).then(_map);
 
   static Future<Map<String, dynamic>> register(
-    String nama, String email, String password, String role,
-  ) async => Map<String, dynamic>.from(await _request('POST', '/auth/register',
-      auth: false, body: {'nama': nama, 'email': email, 'password': password, 'role': role}));
+    String nama,
+    String email,
+    String password,
+    String role,
+  ) => _request(
+    'POST',
+    '/auth/register',
+    auth: false,
+    body: {'nama': nama, 'email': email, 'password': password, 'role': role},
+  ).then(_map);
 
-  // USER
-  static Future<Map<String, dynamic>> profile() async =>
-      Map<String, dynamic>.from(await _request('GET', '/users/profile'));
+  // USER / PROFILE
+  static Future<Map<String, dynamic>> profile() =>
+      _request('GET', '/users/profile').then(_map);
 
   static Future<dynamic> updateProfile(Map<String, dynamic> data) =>
       _request('PUT', '/users/profile', body: data);
@@ -96,19 +195,57 @@ class Api {
       _request('POST', '/users/profile/photo', body: {'image': base64Image});
 
   // PRODUCTS & CATEGORIES
+  static Future<Map<String, dynamic>> productPage({
+    String? search,
+    int? categoryId,
+    int? farmerId,
+    num? minPrice,
+    num? maxPrice,
+    num? minRating,
+    String? status,
+    String sort = 'newest',
+    int page = 1,
+    int limit = 50,
+  }) => _request(
+    'GET',
+    '/products',
+    auth: false,
+    query: {
+      if (search != null) 'search': search,
+      if (categoryId != null) 'category_id': '$categoryId',
+      if (farmerId != null) 'farmer_id': '$farmerId',
+      if (minPrice != null) 'min_price': '$minPrice',
+      if (maxPrice != null) 'max_price': '$maxPrice',
+      if (minRating != null) 'min_rating': '$minRating',
+      if (status != null) 'status': status,
+      'sort': sort,
+      'page': '$page',
+      'limit': '$limit',
+    },
+  ).then(_map);
+
   static Future<List<dynamic>> products() async =>
-      (await _request('GET', '/products'))['products'] ?? [];
+      _list((await productPage())['products']);
 
-  static Future<Map<String, dynamic>> product(int id) async =>
-      Map<String, dynamic>.from((await _request('GET', '/products/$id'))['product']);
+  static Future<Map<String, dynamic>> product(int id) => _request(
+    'GET',
+    '/products/$id',
+    auth: false,
+  ).then((r) => _map(_map(r)['product']));
 
-  static Future<List<dynamic>> categories() async =>
-      (await _request('GET', '/categories'))['categories'] ?? [];
+  static Future<List<dynamic>> categories() async => _list(
+    _map(await _request('GET', '/categories', auth: false))['categories'],
+  );
 
   static Future<dynamic> createCategory(String name, {String? description}) =>
-      _request('POST', '/categories', body: {
-        'nama_kategori': name, if (description != null) 'deskripsi': description,
-      });
+      _request(
+        'POST',
+        '/categories',
+        body: {
+          'nama_kategori': name,
+          if (description != null) 'deskripsi': description,
+        },
+      );
 
   static Future<dynamic> updateCategory(int id, Map<String, dynamic> data) =>
       _request('PUT', '/categories/$id', body: data);
@@ -116,8 +253,15 @@ class Api {
   static Future<dynamic> deleteCategory(int id) =>
       _request('DELETE', '/categories/$id');
 
-  static Future<dynamic> uploadProductPhoto(String base64Image) =>
-      _request('POST', '/products/upload-photo', body: {'image': base64Image});
+  static Future<String> uploadProductPhoto(String base64Image) async =>
+      _map(
+        await _request(
+          'POST',
+          '/products/upload-photo',
+          body: {'image': base64Image},
+        ),
+      )['imageUrl']?.toString() ??
+      '';
 
   static Future<dynamic> createProduct(Map<String, dynamic> data) =>
       _request('POST', '/products', body: data);
@@ -128,12 +272,65 @@ class Api {
   static Future<dynamic> deleteProduct(int id) =>
       _request('DELETE', '/products/$id');
 
+  // FARMER STORE
+  static Future<Map<String, dynamic>> farmerProfile(int id) async {
+    final data = _map(
+      await _request('GET', '/farmers/profile/$id', auth: false),
+    );
+    return {
+      'farmer': _map(data['farmer']),
+      'farmerProfile': data['farmerProfile'] is Map
+          ? Map<String, dynamic>.from(data['farmerProfile'])
+          : <String, dynamic>{},
+    };
+  }
+
+  static Future<dynamic> updateFarmerProfile(
+    int id,
+    Map<String, dynamic> data,
+  ) => _request('PUT', '/farmers/profile/$id', body: data);
+
+  static Future<List<dynamic>> farmerProducts(int id) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/farmers/products',
+        auth: false,
+        query: {'farmer_id': '$id'},
+      ),
+    )['products'],
+  );
+
+  // HARVEST
+  static Future<List<dynamic>> harvestSchedules(int farmerId) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/harvests',
+        auth: false,
+        query: {'farmer_id': '$farmerId'},
+      ),
+    )['harvestSchedules'],
+  );
+
+  static Future<dynamic> createHarvest(Map<String, dynamic> data) =>
+      _request('POST', '/harvests', body: data);
+
+  static Future<dynamic> updateHarvest(int id, Map<String, dynamic> data) =>
+      _request('PUT', '/harvests/$id', body: data);
+
+  static Future<dynamic> deleteHarvest(int id) =>
+      _request('DELETE', '/harvests/$id');
+
   // CART
   static Future<Map<String, dynamic>> cart() async =>
-      Map<String, dynamic>.from((await _request('GET', '/cart'))['cart']);
+      _map(_map(await _request('GET', '/cart'))['cart']);
 
-  static Future<dynamic> addToCart(int productId, num jumlah) =>
-      _request('POST', '/cart/items', body: {'product_id': productId, 'jumlah': jumlah});
+  static Future<dynamic> addToCart(int productId, num jumlah) => _request(
+    'POST',
+    '/cart/items',
+    body: {'product_id': productId, 'jumlah': jumlah},
+  );
 
   static Future<dynamic> updateCartItem(int id, num jumlah) =>
       _request('PUT', '/cart/items/$id', body: {'jumlah': jumlah});
@@ -145,13 +342,16 @@ class Api {
 
   // ORDERS
   static Future<List<dynamic>> orders() async =>
-      (await _request('GET', '/orders'))['orders'] ?? [];
+      _list(_map(await _request('GET', '/orders'))['orders']);
 
-  static Future<dynamic> checkout(String address) =>
-      _request('POST', '/orders', body: {'alamat_pengiriman': address});
+  static Future<List<dynamic>> checkout(String address) async => _list(
+    _map(
+      await _request('POST', '/orders', body: {'alamat_pengiriman': address}),
+    )['orders'],
+  );
 
   static Future<Map<String, dynamic>> order(int id) async =>
-      Map<String, dynamic>.from((await _request('GET', '/orders/$id'))['order']);
+      _map(_map(await _request('GET', '/orders/$id'))['order']);
 
   static Future<dynamic> updateOrderStatus(int id, String status) =>
       _request('PATCH', '/orders/$id/status', body: {'status': status});
@@ -161,22 +361,37 @@ class Api {
 
   // NEGOTIATIONS
   static Future<List<dynamic>> negotiations() async =>
-      (await _request('GET', '/negotiations'))['negotiations'] ?? [];
+      _list(_map(await _request('GET', '/negotiations'))['negotiations']);
 
   static Future<dynamic> createNegotiation({
-    required int productId, required num price, required num quantity, String? message,
-  }) => _request('POST', '/negotiations', body: {
-    'product_id': productId, 'price': price, 'quantity': quantity, 'message': message,
-  });
+    required int productId,
+    required num price,
+    required num quantity,
+    String? message,
+  }) => _request(
+    'POST',
+    '/negotiations',
+    body: {
+      'product_id': productId,
+      'price': price,
+      'quantity': quantity,
+      'message': message,
+    },
+  );
 
   static Future<Map<String, dynamic>> negotiation(int id) async =>
-      Map<String, dynamic>.from((await _request('GET', '/negotiations/$id'))['negotiation']);
+      _map(_map(await _request('GET', '/negotiations/$id'))['negotiation']);
 
   static Future<dynamic> counterNegotiation(
-    int id, num price, num quantity, String? message,
-  ) => _request('POST', '/negotiations/$id/counter', body: {
-    'price': price, 'quantity': quantity, 'message': message,
-  });
+    int id,
+    num price,
+    num quantity,
+    String? message,
+  ) => _request(
+    'POST',
+    '/negotiations/$id/counter',
+    body: {'price': price, 'quantity': quantity, 'message': message},
+  );
 
   static Future<dynamic> acceptNegotiation(int id) =>
       _request('PATCH', '/negotiations/$id/accept');
@@ -192,16 +407,36 @@ class Api {
 
   // CHAT
   static Future<List<dynamic>> chats() async =>
-      (await _request('GET', '/chats'))['chats'] ?? [];
+      _list(_map(await _request('GET', '/chats'))['chats']);
 
-  static Future<dynamic> createChat({int? farmerId, int? buyerId}) =>
-      _request('POST', '/chats', body: {
-        if (farmerId != null) 'farmer_id': farmerId,
-        if (buyerId != null) 'buyer_id': buyerId,
-      });
+  static Future<dynamic> createChat({int? farmerId, int? buyerId}) => _request(
+    'POST',
+    '/chats',
+    body: {
+      if (farmerId != null) 'farmer_id': farmerId,
+      if (buyerId != null) 'buyer_id': buyerId,
+    },
+  );
 
-  static Future<List<dynamic>> messages(int roomId) async =>
-      (await _request('GET', '/chats/$roomId/messages'))['messages'] ?? [];
+  static Future<Map<String, dynamic>> chatRoom(int id) async =>
+      _map(_map(await _request('GET', '/chats/$id'))['chat']);
+
+  static Future<Map<String, dynamic>> messages(
+    int roomId, {
+    int? beforeId,
+  }) async {
+    final data = _map(
+      await _request(
+        'GET',
+        '/chats/$roomId/messages',
+        query: {if (beforeId != null) 'before_id': '$beforeId'},
+      ),
+    );
+    return {
+      'messages': _list(data['messages']),
+      'has_more': data['has_more'] == true,
+    };
+  }
 
   static Future<dynamic> sendMessage(int roomId, String message) =>
       _request('POST', '/chats/$roomId/messages', body: {'message': message});
@@ -209,12 +444,74 @@ class Api {
   static Future<dynamic> markChatRead(int roomId) =>
       _request('PATCH', '/chats/$roomId/read');
 
-  // PAYMENT & FARMER DASHBOARD
+  // PAYMENT & DASHBOARD
   static Future<dynamic> createPayment(int orderId) =>
       _request('POST', '/payments', body: {'order_id': orderId});
 
-  static Future<dynamic> payment(int id) => _request('GET', '/payments/$id');
+  static Future<Map<String, dynamic>> payment(int id) async =>
+      _map(_map(await _request('GET', '/payments/$id'))['payment']);
 
   static Future<Map<String, dynamic>> farmerDashboard() async =>
-      Map<String, dynamic>.from((await _request('GET', '/dashboard'))['dashboard']);
+      _map(_map(await _request('GET', '/dashboard'))['dashboard']);
+
+  // REVIEWS
+  static Future<dynamic> createReview({
+    required int orderId,
+    required int rating,
+    String? comment,
+  }) => _request(
+    'POST',
+    '/reviews',
+    body: {'order_id': orderId, 'rating': rating, 'komentar': comment},
+  );
+
+  static Future<Map<String, dynamic>> reviews({
+    int? farmerId,
+    int? productId,
+  }) async {
+    final data = _map(
+      await _request(
+        'GET',
+        '/reviews',
+        auth: false,
+        query: {
+          if (farmerId != null) 'farmer_id': '$farmerId',
+          if (productId != null) 'product_id': '$productId',
+        },
+      ),
+    );
+    return {
+      'reviews': _list(data['reviews']),
+      'summary': _map(data['summary']),
+    };
+  }
+
+  // NOTIFICATIONS
+  static Future<List<dynamic>> notifications({
+    String? type,
+    int limit = 50,
+  }) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/notifications',
+        query: {if (type != null) 'type': type, 'limit': '$limit'},
+      ),
+    )['notifications'],
+  );
+
+  static Future<int> unreadCount() async =>
+      int.tryParse(
+        _map(
+              await _request('GET', '/notifications/unread-count'),
+            )['unread']?.toString() ??
+            '',
+      ) ??
+      0;
+
+  static Future<dynamic> markNotificationRead(int id) =>
+      _request('PATCH', '/notifications/$id/read');
+
+  static Future<dynamic> markAllNotificationsRead() =>
+      _request('PATCH', '/notifications/read-all');
 }

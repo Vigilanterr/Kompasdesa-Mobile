@@ -3,6 +3,7 @@ import { AuthRequest } from '../middleware/auth.middleware';
 import { Request, Response } from 'express';
 import { createPaymentSchema, paymentIdSchema } from '../validations/payment.validations';
 import { createMidtransTransaction, verifyMidtransNotification } from '../services/midtrans.service';
+import { notify } from '../services/notification.service';
 
 // POST /api/payments — buat token pembayaran untuk pesanan
 export const createPayment = async (req: AuthRequest, res: Response) => {
@@ -176,6 +177,12 @@ export const handleMidtransWebhook = async (req: Request, res: Response) => {
                 "UPDATE orders SET status = 'confirmed', updated_at = NOW() WHERE id = $1",
                 [payment.order_id]
             );
+            const orderInfo = await pool.query('SELECT buyer_id FROM orders WHERE id = $1', [payment.order_id]);
+            if (orderInfo.rows.length) {
+                await notify(orderInfo.rows[0].buyer_id, 'payment', 'Pembayaran berhasil',
+                    `Pembayaran pesanan #${payment.order_id} berhasil.`,
+                    { order_id: Number(payment.order_id), payment_id: Number(payment.id) });
+            }
         }
 
         res.status(200).json({ message: 'Notifikasi berhasil diproses' });

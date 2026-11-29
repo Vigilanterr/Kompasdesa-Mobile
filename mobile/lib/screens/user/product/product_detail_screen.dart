@@ -1,0 +1,275 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/app_helpers.dart';
+import '../../../core/app_theme.dart';
+import '../../../services/api.dart';
+import '../../../widgets/shared/common.dart';
+import '../../../widgets/shared/notification_button.dart';
+import '../farmer/farmer_store_screen.dart';
+
+class ProductDetailScreen extends StatefulWidget {
+  final int id;
+  const ProductDetailScreen({super.key, required this.id});
+
+  @override
+  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
+  late Future<Map<String, dynamic>> _future = _load();
+  final _qty = TextEditingController(text: '1');
+  final _price = TextEditingController();
+  final _message = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _future.then((data) {
+      if (!mounted) return;
+      setState(() => _price.text = '${data['product']['harga'] ?? ''}');
+    });
+  }
+
+  @override
+  void dispose() {
+    _qty.dispose();
+    _price.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<Map<String, dynamic>> _load() async {
+    final product = await Api.product(widget.id);
+    final reviews = await Api.reviews(productId: widget.id);
+    return {'product': product, 'reviews': reviews};
+  }
+
+  Future<void> _reload() async {
+    setState(() => _future = _load());
+  }
+
+  Future<void> _addToCart() async {
+    final qty = int.tryParse(_qty.text) ?? 1;
+    if (qty < 1) {
+      showMessage(context, 'Jumlah minimal 1', error: true);
+      return;
+    }
+    final ok = await runAction(
+      context,
+      () => Api.addToCart(widget.id, qty),
+      success: 'Masuk keranjang',
+    );
+    if (ok) _reload();
+  }
+
+  Future<void> _negotiate() async {
+    final price = num.tryParse(_price.text.replaceAll(RegExp(r'[^0-9]'), ''));
+    final qty = num.tryParse(_qty.text);
+    if (price == null || price <= 0 || qty == null || qty < 1) {
+      showMessage(context, 'Harga dan jumlah wajib diisi', error: true);
+      return;
+    }
+    final ok = await runAction(
+      context,
+      () => Api.createNegotiation(
+        productId: widget.id,
+        price: price,
+        quantity: qty,
+        message: _message.text.trim(),
+      ),
+      success: 'Penawaran terkirim',
+    );
+    if (ok) _message.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Detail komoditas'),
+      actions: const [NotificationButton()],
+    ),
+    body: FutureBuilder<Map<String, dynamic>>(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const LoadingView();
+        }
+        if (snapshot.hasError) {
+          return ErrorView(error: snapshot.error!, onRetry: _reload);
+        }
+        final product = Map<String, dynamic>.from(snapshot.data!['product']);
+        final reviewData = Map<String, dynamic>.from(snapshot.data!['reviews']);
+        final reviews = List<dynamic>.from(reviewData['reviews']);
+        final photo = product['foto_produk']?.toString();
+        return RefreshIndicator(
+          onRefresh: _reload,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              ClipRRect(
+                borderRadius: AppTheme.cardRadius,
+                child: AspectRatio(
+                  aspectRatio: 1.3,
+                  child: photo != null && photo.isNotEmpty
+                      ? Hero(
+                          tag: 'product-${product['id']}',
+                          child: Image.network(
+                            photo,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) =>
+                                const _PhotoPlaceholder(),
+                          ),
+                        )
+                      : const _PhotoPlaceholder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${product['nama_produk'] ?? 'Komoditas'}',
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  StatusChip(status: product['status']?.toString()),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                rupiah(product['harga']),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.primary,
+                ),
+              ),
+              Text(
+                'Stok ${angka(product['stok'])} ${product['satuan'] ?? 'unit'}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              if (product['rating_rata_rata'] != null)
+                Row(
+                  children: [
+                    const Icon(Icons.star, color: AppTheme.gold, size: 16),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${product['rating_rata_rata']} (${product['jumlah_ulasan'] ?? 0} ulasan)',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: 12),
+              Text(
+                '${product['deskripsi'] ?? 'Belum ada deskripsi.'}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+              if (product['farmer_nama'] != null) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: UserAvatar(name: '${product['farmer_nama']}'),
+                    title: Text('${product['farmer_nama']}'),
+                    subtitle: const Text('Petani'),
+                    trailing: TextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FarmerStoreScreen(
+                            farmerId:
+                                int.tryParse('${product['farmer_id']}') ?? 0,
+                          ),
+                        ),
+                      ),
+                      child: const Text('Lihat toko'),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              TextField(
+                controller: _qty,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Jumlah (${product['satuan'] ?? 'unit'})',
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _addToCart,
+                icon: const Icon(Icons.shopping_cart_outlined),
+                label: const Text('Tambah ke keranjang'),
+              ),
+              const Divider(height: 32),
+              const Text(
+                'Ajukan negosiasi harga',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _price,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Harga penawaran per satuan',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _message,
+                decoration: const InputDecoration(
+                  labelText: 'Pesan (opsional)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _negotiate,
+                icon: const Icon(Icons.handshake_outlined),
+                label: const Text('Kirim penawaran'),
+              ),
+              const SizedBox(height: 24),
+              SectionHeader(title: 'Ulasan (${reviews.length})'),
+              if (reviews.isEmpty)
+                const Text(
+                  'Belum ada ulasan.',
+                  style: TextStyle(color: AppTheme.textSecondary),
+                )
+              else
+                ...reviews.map((raw) {
+                  final r = Map<String, dynamic>.from(raw);
+                  return Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.star, color: AppTheme.gold),
+                      title: Text('${r['rating'] ?? 0}/5'),
+                      subtitle: Text('${r['komentar'] ?? ''}'),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class _PhotoPlaceholder extends StatelessWidget {
+  const _PhotoPlaceholder();
+  @override
+  Widget build(BuildContext context) => Container(
+    color: AppTheme.softBackground,
+    child: const Icon(
+      Icons.agriculture_outlined,
+      size: 64,
+      color: AppTheme.textSecondary,
+    ),
+  );
+}

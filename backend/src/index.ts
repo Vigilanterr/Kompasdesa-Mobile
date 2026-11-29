@@ -13,6 +13,10 @@ import chatRoutes from './routes/chat.route';
 import negotiationRoutes from './routes/negotiation.route';
 import paymentRoutes from './routes/payment.route';
 import dashboardRoutes from './routes/dashboard.route';
+import farmerRoutes from './routes/farmer.route';
+import harvestRoutes from './routes/harvest.route';
+import reviewRoutes from './routes/review.route';
+import notificationRoutes from './routes/notification.route';
 
 const PORT = process.env.PORT || 5000;
 const isVercel = process.env.VERCEL === '1';
@@ -49,6 +53,10 @@ app.use('/api/chats', chatRoutes);
 app.use('/api/negotiations', negotiationRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/farmers', farmerRoutes);
+app.use('/api/harvests', harvestRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 if (isDocsEnabled()) {
   const CSS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/4.1.0/swagger-ui.min.css';

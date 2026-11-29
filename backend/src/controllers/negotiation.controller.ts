@@ -8,6 +8,9 @@ import {
 } from '../validations/negotiation.validations';
 import { getOrCreateRoom } from '../services/chat.service';
 import { negotiationCard } from '../services/negotiation.service';
+import { notify } from '../services/notification.service';
+
+const rupiah = (n: number) => 'Rp' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const detail = async (id: number, userId: number) => {
   const result = await pool.query(
@@ -122,6 +125,9 @@ export const createNegotiation = async (req: AuthRequest, res: Response) => {
     );
 
     await client.query('COMMIT');
+    await notify(farmerId, 'negotiation', 'Penawaran baru masuk',
+      `Penawaran ${rupiah(price)} per ${p.satuan} untuk ${quantity} ${p.satuan}.`,
+      { negotiation_id: Number(negotiation.rows[0].id), room_id: Number(room.id) });
     res.status(201).json({
       message: 'Negosiasi diajukan',
       negotiation: await detail(Number(negotiation.rows[0].id), buyerId),
@@ -248,6 +254,10 @@ export const counterNegotiation = async (req: AuthRequest, res: Response) => {
     );
 
     await client.query('COMMIT');
+    const counterTarget = Number(n.buyer_id) === Number(userId) ? Number(n.farmer_id) : Number(n.buyer_id);
+    await notify(counterTarget, 'negotiation', 'Penawaran balik',
+      `Penawaran balik ${rupiah(price)} per ${product.rows[0].satuan} untuk ${quantity} ${product.rows[0].satuan}.`,
+      { negotiation_id: id, room_id: Number(n.room_id) });
     res.status(201).json({ message: 'Penawaran balik dikirim', negotiation: await detail(id, userId) });
   } catch (error) {
     await client.query('ROLLBACK');
@@ -313,6 +323,13 @@ const resolveOffer = async (req: AuthRequest, res: Response, action: 'accept' | 
     }
 
     await client.query('COMMIT');
+    const offerAuthor = Number(offer.rows[0].offered_by);
+    await notify(offerAuthor, 'negotiation',
+      action === 'accept' ? 'Penawaran diterima' : 'Penawaran ditolak',
+      action === 'accept'
+        ? 'Penawaran Anda disetujui. Lanjutkan ke pembayaran dari keranjang.'
+        : 'Penawaran Anda ditolak.',
+      { negotiation_id: id, room_id: Number(n.room_id) });
     res.status(200).json({
       message: action === 'accept' ? 'Penawaran disetujui' : 'Penawaran ditolak',
       negotiation: await detail(id, userId),
