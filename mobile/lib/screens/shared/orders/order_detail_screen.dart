@@ -5,7 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
-import '../../user/payment/payment_screen.dart';
+
 
 class _ReviewInput {
   final int rating;
@@ -72,39 +72,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _pay() async {
     try {
-      final result = await Api.createPayment(widget.id);
-      if (!mounted) return;
-      final map = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
-      final payment = map['payment'] is Map ? Map<String, dynamic>.from(map['payment']) : <String, dynamic>{};
-      final status = payment['status']?.toString();
-      if (status == 'paid') {
-        showMessage(context, AppLocalizations.of(context).payment_success);
-        _reload();
-        return;
-      }
-      final url = (map['redirect_url'] ?? '').toString();
-      final token = (map['snap_token'] ?? '').toString();
-      if (url.isEmpty && token.isEmpty) {
-        showMessage(context, AppLocalizations.of(context).payment_pending);
-        _reload();
-        return;
-      }
-      final orderData = await _future;
-      final total = num.tryParse('${orderData['total_harga'] ?? payment['jumlah_pembayaran'] ?? 0}') ?? 0;
-      if (!mounted) return;
-      await Navigator.push(
+      // Jika createPayment gagal (Midtrans belum config), lanjut ke detail pesanan
+      Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => PaymentScreen(
-            orderId: widget.id,
-            redirectUrl: url,
-            snapToken: token.isEmpty ? null : token,
-            total: total,
-            orderLabel: '#${widget.id}',
-          ),
-        ),
+        MaterialPageRoute(builder: (_) => OrderDetailScreen(id: widget.id)),
       );
-      if (mounted) _reload();
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
     }

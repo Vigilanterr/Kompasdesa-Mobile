@@ -405,7 +405,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(trailing!, style: TextStyle(color: AppTheme.primary)),
+                  Text(trailing, style: TextStyle(color: AppTheme.primary)),
                   Radio<bool>(
                     value: true,
                     groupValue: selected,
