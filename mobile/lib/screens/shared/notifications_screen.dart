@@ -37,6 +37,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _markAll() async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
     final ok = await runAction(
       context,
@@ -96,10 +97,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _load();
   }
 
+  IconData _iconFor(String? type) {
+    switch (type) {
+      case 'order':
+        return Icons.receipt_long_outlined;
+      case 'payment':
+        return Icons.payment_outlined;
+      case 'negotiation':
+        return Icons.handshake_outlined;
+      case 'chat':
+        return Icons.chat_bubble_outline;
+      case 'review':
+        return Icons.star_border;
+      case 'harvest':
+        return Icons.agriculture_outlined;
+      default:
+        return Icons.info_outline;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final filters = _filters(context);
+    final filters = _filters;
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.notif_title),
@@ -124,117 +144,99 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: FilterChip(
                     label: Text(entry.$2),
-                  selected: selected,
-                  onSelected: (_) => setState(() {
-                    _type = entry.$1 == 'all' ? null : entry.$1;
-                    _load();
-                  }),
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: FutureBuilder<List<dynamic>>(
-              future: _future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LoadingView();
-                }
-                if (snapshot.hasError) {
-                  return ErrorView(error: snapshot.error!, onRetry: _load);
-                }
-                final items = snapshot.data ?? [];
-                if (items.isEmpty) {
-                  return EmptyView(
-                    icon: Icons.notifications_none_outlined,
-                    title: l10n.notif_empty,
-                    subtitle: l10n.notif_emptySubtitle,
-                  );
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final item = Map<String, dynamic>.from(items[index]);
-                    final unread = item['is_read'] != true;
-                    return Card(
-                      color: unread ? const Color(0xFFF1F7F3) : Colors.white,
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppTheme.primary.withValues(
-                            alpha: 0.10,
-                          ),
-                          child: Icon(
-                            _iconFor(item['type']),
-                            size: 20,
-                            color: AppTheme.primary,
-                          ),
-                        ),
-                        title: Text(
-                          '${item['title'] ?? l10n.notif_title}',
-                          style: TextStyle(
-                            fontWeight: unread
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 3),
-                            Text('${item['body'] ?? ''}', maxLines: 2),
-                            const SizedBox(height: 4),
-                            Text(
-                              tanggalWaktu(item['created_at']),
-                              style: const TextStyle(fontSize: 11),
-                            ),
-                          ],
-                        ),
-                        isThreeLine: true,
-                        trailing: unread
-                            ? Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                  color: AppTheme.gold,
-                                  shape: BoxShape.circle,
-                                ),
-                              )
-                            : null,
-                        onTap: () => _open(item),
-                      ),
-                    );
-                  },
+                    selected: selected,
+                    onSelected: (_) => setState(() {
+                      _type = entry.$1 == 'all' ? null : entry.$1;
+                      _load();
+                    }),
+                  ),
                 );
-              },
+              }).toList(),
             ),
           ),
-        ),
-      ],
-    ),
-  );
-
-  IconData _iconFor(String? type) {
-    switch (type) {
-      case 'order':
-        return Icons.receipt_long_outlined;
-      case 'payment':
-        return Icons.payment_outlined;
-      case 'negotiation':
-        return Icons.handshake_outlined;
-      case 'chat':
-        return Icons.chat_bubble_outline;
-      case 'review':
-        return Icons.star_border;
-      case 'harvest':
-        return Icons.agriculture_outlined;
-      default:
-        return Icons.info_outline;
-    }
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: FutureBuilder<List<dynamic>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const LoadingView();
+                  }
+                  if (snapshot.hasError) {
+                    return ErrorView(error: snapshot.error!, onRetry: _load);
+                  }
+                  final items = snapshot.data ?? [];
+                  if (items.isEmpty) {
+                    return EmptyView(
+                      icon: Icons.notifications_none_outlined,
+                      title: l10n.notif_empty,
+                      subtitle: l10n.notif_emptySubtitle,
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: items.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final item = Map<String, dynamic>.from(items[index]);
+                      final unread = item['is_read'] != true;
+                      return Card(
+                        color: unread ? const Color(0xFFF1F7F3) : Colors.white,
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: AppTheme.primary.withValues(
+                              alpha: 0.10,
+                            ),
+                            child: Icon(
+                              _iconFor(item['type']),
+                              size: 20,
+                              color: AppTheme.primary,
+                            ),
+                          ),
+                          title: Text(
+                            '${item['title'] ?? l10n.notif_title}',
+                            style: TextStyle(
+                              fontWeight: unread
+                                  ? FontWeight.w800
+                                  : FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 3),
+                              Text('${item['body'] ?? ''}', maxLines: 2),
+                              const SizedBox(height: 4),
+                              Text(
+                                tanggalWaktu(item['created_at']),
+                                style: const TextStyle(fontSize: 11),
+                              ),
+                            ],
+                          ),
+                          isThreeLine: true,
+                          trailing: unread
+                              ? Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: AppTheme.gold,
+                                    shape: BoxShape.circle,
+                                  ),
+                                )
+                              : null,
+                          onTap: () => _open(item),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
