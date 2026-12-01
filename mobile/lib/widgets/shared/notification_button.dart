@@ -19,25 +19,28 @@ class _NotificationButtonState extends State<NotificationButton> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<int>(
-    future: _future,
-    builder: (context, snapshot) {
-      final count = snapshot.data ?? 0;
-      return IconButton(
-        tooltip: 'Notifikasi',
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-          );
-          refresh();
-        },
-        icon: Badge(
-          isLabelVisible: count > 0,
-          label: Text(count > 99 ? '99+' : '$count'),
-          child: const Icon(Icons.notifications_none_outlined),
-        ),
-      );
-    },
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FutureBuilder<int>(
+      future: _future,
+      builder: (context, snapshot) {
+        final count = snapshot.data ?? 0;
+        return IconButton(
+          tooltip: l10n.notif_title,
+          onPressed: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+            );
+            refresh();
+          },
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: Text(count > 99 ? '99+' : '$count'),
+            child: const Icon(Icons.notifications_none_outlined),
+          ),
+        );
+      },
+    );
+  }
 }
