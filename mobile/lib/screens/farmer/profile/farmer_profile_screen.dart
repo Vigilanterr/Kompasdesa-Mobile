@@ -19,7 +19,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   final _storeName = TextEditingController();
   final _location = TextEditingController();
   final _description = TextEditingController();
+  final _pickupAddress = TextEditingController();
+  final _pickupCity = TextEditingController();
+  final _originId = TextEditingController();
   int? _farmerId;
+  bool _savingPickup = false;
 
   Future<Map<String, dynamic>> _load() async {
     final user = await Api.savedUser ?? <String, dynamic>{};
@@ -29,6 +33,15 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final profile = await Api.farmerProfile(id);
     final farmer = Map<String, dynamic>.from(profile['farmer']);
     final store = Map<String, dynamic>.from(profile['farmerProfile']);
+    try {
+      final pickup = await Api.pickupAddress();
+      final address = Map<String, dynamic>.from(pickup['address'] ?? {});
+      _pickupAddress.text = '${address['alamat_lengkap'] ?? ''}';
+      _pickupCity.text = '${address['kota'] ?? ''}';
+      _originId.text = '${address['rajaongkir_origin_id'] ?? ''}';
+    } catch (_) {
+      // Pickup address is optional until expedition provider is configured.
+    }
     if (!mounted) return {'farmer': farmer, 'store': store};
     setState(() {
       _storeName.text = '${store['nama_toko'] ?? farmer['nama'] ?? ''}';
@@ -58,6 +71,9 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     _storeName.dispose();
     _location.dispose();
     _description.dispose();
+    _pickupAddress.dispose();
+    _pickupCity.dispose();
+    _originId.dispose();
     super.dispose();
   }
 
@@ -78,6 +94,32 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       success: 'Profil toko disimpan',
     );
     if (ok) _reload();
+  }
+
+  Future<void> _savePickup() async {
+    final origin = int.tryParse(_originId.text.trim());
+    if (_pickupAddress.text.trim().length < 5 ||
+        _pickupCity.text.trim().length < 2 ||
+        origin == null ||
+        origin <= 0) {
+      if (mounted) {
+        showMessage(context, 'Alamat, kota, dan ID kota pengiriman wajib diisi', error: true);
+      }
+      return;
+    }
+    setState(() => _savingPickup = true);
+    try {
+      await Api.savePickupAddress({
+        'alamat_lengkap': _pickupAddress.text.trim(),
+        'kota': _pickupCity.text.trim(),
+        'rajaongkir_origin_id': origin,
+      });
+      if (mounted) showMessage(context, 'Alamat pengambilan disimpan');
+    } catch (e) {
+      if (mounted) showMessage(context, pesanError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _savingPickup = false);
+    }
   }
 
   Future<void> _logout() async {
@@ -180,6 +222,50 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                       FilledButton(
                         onPressed: _save,
                         child: const Text('Simpan profil toko'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Alamat pengambilan (self-pickup & ongkir)',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _pickupAddress,
+                        maxLines: 2,
+                        decoration: const InputDecoration(
+                          labelText: 'Alamat lengkap',
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _pickupCity,
+                        decoration: const InputDecoration(labelText: 'Kota'),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _originId,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'ID kota RajaOngkir',
+                          helperText: 'Cari ID kota di pengaturan pengiriman',
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      FilledButton(
+                        onPressed: _savingPickup ? null : _savePickup,
+                        child: Text(_savingPickup
+                            ? 'Menyimpan...'
+                            : 'Simpan alamat pengambilan'),
                       ),
                     ],
                   ),

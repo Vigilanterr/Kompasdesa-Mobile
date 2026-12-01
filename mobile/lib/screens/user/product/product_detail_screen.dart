@@ -5,6 +5,8 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
+import '../../../screens/shared/chat/chat_detail_screen.dart';
+import '../cart/cart_screen.dart';
 import '../farmer/farmer_store_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -20,13 +22,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final _qty = TextEditingController(text: '1');
   final _price = TextEditingController();
   final _message = TextEditingController();
+  Map<String, dynamic>? _product;
 
   @override
   void initState() {
     super.initState();
     _future.then((data) {
       if (!mounted) return;
-      setState(() => _price.text = '${data['product']['harga'] ?? ''}');
+      setState(() {
+        _product = Map<String, dynamic>.from(data['product']);
+        _price.text = '${_product?['harga'] ?? ''}';
+      });
     });
   }
 
@@ -69,24 +75,76 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       showMessage(context, 'Harga dan jumlah wajib diisi', error: true);
       return;
     }
-    final ok = await runAction(
-      context,
-      () => Api.createNegotiation(
+    try {
+      final result = await Api.createNegotiation(
         productId: widget.id,
         price: price,
         quantity: qty,
-        message: _message.text.trim(),
-      ),
-      success: 'Penawaran terkirim',
-    );
-    if (ok) _message.clear();
+        message: _message.text.trim().isEmpty ? null : _message.text.trim(),
+      );
+      if (!mounted) return;
+      showMessage(context, 'Penawaran terkirim');
+      final response = result is Map
+          ? Map<String, dynamic>.from(result)
+          : <String, dynamic>{};
+      final negotiation = response['negotiation'] is Map
+          ? Map<String, dynamic>.from(response['negotiation'])
+          : response;
+      final roomId = int.tryParse('${negotiation['room_id']}');
+      if (roomId != null && mounted) {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatDetailScreen(
+              roomId: roomId,
+              title: '${_product?['farmer_nama'] ?? 'Chat petani'}',
+              product: _product,
+            ),
+          ),
+        );
+      }
+      _message.clear();
+    } catch (e) {
+      if (mounted) showMessage(context, pesanError(e), error: true);
+    }
+  }
+
+  Future<void> _openChat() async {
+    final farmerId = int.tryParse('${_product?['farmer_id']}');
+    if (farmerId == null) return;
+    try {
+      final chat = await Api.startChatWithFarmer(farmerId);
+      final roomId = int.tryParse('${chat['id']}');
+      if (roomId == null || !mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatDetailScreen(
+            roomId: roomId,
+            title: '${_product?['farmer_nama'] ?? 'Petani'}',
+            product: _product,
+          ),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (mounted) showMessage(context, pesanError(e), error: true);
+    }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Detail komoditas'),
-      actions: const [NotificationButton()],
+      actions: [
+        CartIconButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          ),
+        ),
+        NotificationButton(),
+      ],
     ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _future,
@@ -180,17 +238,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     leading: UserAvatar(name: '${product['farmer_nama']}'),
                     title: Text('${product['farmer_nama']}'),
                     subtitle: const Text('Petani'),
-                    trailing: TextButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => FarmerStoreScreen(
-                            farmerId:
-                                int.tryParse('${product['farmer_id']}') ?? 0,
+                    trailing: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => FarmerStoreScreen(
+                                farmerId:
+                                    int.tryParse('${product['farmer_id']}') ??
+                                    0,
+                              ),
+                            ),
                           ),
+                          child: const Text('Lihat toko'),
                         ),
-                      ),
-                      child: const Text('Lihat toko'),
+                        TextButton.icon(
+                          onPressed: _openChat,
+                          icon: const Icon(Icons.chat_outlined, size: 16),
+                          label: const Text('Chat'),
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -18,6 +18,15 @@ class _NegotiationDetailScreenState extends State<NegotiationDetailScreen> {
   final _price = TextEditingController();
   final _quantity = TextEditingController();
   final _message = TextEditingController();
+  String? _role;
+
+  @override
+  void initState() {
+    super.initState();
+    Api.role.then((role) {
+      if (mounted) setState(() => _role = role);
+    });
+  }
 
   Future<void> _reload() async {
     setState(() => _future = Api.negotiation(widget.id));
@@ -55,6 +64,15 @@ class _NegotiationDetailScreenState extends State<NegotiationDetailScreen> {
       context,
       () => Api.rejectNegotiation(widget.id),
       success: 'Penaworan ditolak',
+    );
+    if (ok) _reload();
+  }
+
+  Future<void> _toCart() async {
+    final ok = await runAction(
+      context,
+      () => Api.negotiationToCart(widget.id),
+      success: 'Masuk keranjang dengan harga kesepakatan',
     );
     if (ok) _reload();
   }
@@ -136,13 +154,31 @@ class _NegotiationDetailScreenState extends State<NegotiationDetailScreen> {
                   onPressed: _counter,
                   child: const Text('Kirim penawaran balasan'),
                 ),
-                OutlinedButton(
-                  onPressed: _accept,
-                  child: const Text('Terima penawaran'),
-                ),
-                TextButton(
-                  onPressed: _reject,
-                  child: const Text('Tolak negosiasi'),
+                if (_role == 'petani')
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _accept,
+                          child: const Text('Terima'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: _reject,
+                          child: const Text('Tolak'),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+              if (status == 'accepted' && _role == 'pembeli') ...[
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: _toCart,
+                  icon: const Icon(Icons.shopping_cart_outlined),
+                  label: const Text('Lanjut beli dengan harga kesepakatan'),
                 ),
               ],
             ],

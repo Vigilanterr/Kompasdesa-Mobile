@@ -4,6 +4,7 @@ import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import '../cart/cart_screen.dart';
 import '../../../widgets/shared/notification_button.dart';
 import '../../shared/orders/order_detail_screen.dart';
 
@@ -26,7 +27,15 @@ class _UserOrdersScreenState extends State<UserOrdersScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Pesanan saya'),
-      actions: const [NotificationButton()],
+      actions: [
+        CartIconButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          ),
+        ),
+        NotificationButton(),
+      ],
     ),
     body: Column(
       children: [

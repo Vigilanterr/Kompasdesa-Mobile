@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../services/api.dart';
 import '../../screens/shared/notifications_screen.dart';
 

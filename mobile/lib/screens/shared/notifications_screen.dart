@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_helpers.dart';
 import '../../core/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/api.dart';
 import './chat/chat_detail_screen.dart';
 import './chat/chats_screen.dart';
@@ -40,7 +41,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final ok = await runAction(
       context,
       Api.markAllNotificationsRead,
-      success: 'Semua notifikasi ditandai sudah dibaca',
+      success: l10n.notif_markedAllRead,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -48,6 +49,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _open(Map<String, dynamic> item) async {
+    final l10n = AppLocalizations.of(context);
     if (item['is_read'] != true) {
       await Api.markNotificationRead(int.tryParse('${item['id']}') ?? 0);
     }
@@ -67,7 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           builder: (_) => ChatDetailScreen(
             roomId: roomId,
             title:
-                '${room['farmer_nama'] ?? room['buyer_nama'] ?? 'Percakapan'}',
+                '${room['farmer_nama'] ?? room['buyer_nama'] ?? l10n.profile_chats}',
           ),
         ),
       );
@@ -95,30 +97,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Notifikasi'),
-      actions: [
-        IconButton(
-          onPressed: _busy ? null : _markAll,
-          tooltip: 'Tandai semua dibaca',
-          icon: const Icon(Icons.done_all_outlined),
-        ),
-      ],
-    ),
-    body: Column(
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Row(
-            children: _filters.map((entry) {
-              final selected =
-                  _type == entry.$1 || (_type == null && entry.$1 == 'all');
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: FilterChip(
-                  label: Text(entry.$2),
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final filters = _filters(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.notif_title),
+        actions: [
+          IconButton(
+            onPressed: _busy ? null : _markAll,
+            tooltip: l10n.notif_markAllRead,
+            icon: const Icon(Icons.done_all_outlined),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(
+              children: filters.map((entry) {
+                final selected =
+                    _type == entry.$1 || (_type == null && entry.$1 == 'all');
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    label: Text(entry.$2),
                   selected: selected,
                   onSelected: (_) => setState(() {
                     _type = entry.$1 == 'all' ? null : entry.$1;
@@ -143,10 +148,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 }
                 final items = snapshot.data ?? [];
                 if (items.isEmpty) {
-                  return const EmptyView(
+                  return EmptyView(
                     icon: Icons.notifications_none_outlined,
-                    title: 'Belum ada notifikasi',
-                    subtitle: 'Notifikasi pesanan, pesan, dan penawaran akan muncul di sini.',
+                    title: l10n.notif_empty,
+                    subtitle: l10n.notif_emptySubtitle,
                   );
                 }
                 return ListView.separated(
@@ -170,7 +175,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           ),
                         ),
                         title: Text(
-                          '${item['title'] ?? 'Notifikasi'}',
+                          '${item['title'] ?? l10n.notif_title}',
                           style: TextStyle(
                             fontWeight: unread
                                 ? FontWeight.w800

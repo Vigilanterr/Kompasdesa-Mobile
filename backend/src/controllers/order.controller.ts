@@ -3,6 +3,8 @@ import pool from '../config/db';
 import { AuthRequest } from '../middleware/auth.middleware';
 import { createOrderSchema, updateOrderStatusSchema, orderIdSchema } from '../validations/order.validations';
 import { notify } from '../services/notification.service';
+import { computeServiceFee, SERVICE_FEE_RATE } from '../config/service_fee';
+import { shippingService } from '../services/shipping.service';
 
 export const createOrder = async (req: AuthRequest, res: Response) => {
   const parsed = createOrderSchema.safeParse(req.body);
@@ -77,22 +79,115 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
       farmers[fid].push(item);
     }
 
+    // Origin city ids per farmer; required for expedition, not for self-pickup.
+    const originResult = await client.query(
+      `SELECT farmer_id, rajaongkir_origin_id FROM farmer_pickup_addresses
+       WHERE farmer_id = ANY($1::bigint[]) AND rajaongkir_origin_id IS NOT NULL`,
+      [Object.keys(farmers).map((k) => Number(k))]
+    );
+    const origins = new Map<number, number>();
+    for (const row of originResult.rows) {
+      origins.set(Number(row.farmer_id), Number(row.rajaongkir_origin_id));
+    }
+    const shippingByFarmer = new Map(
+      (parsed.data.shipping ?? []).map((s) => [Number(s.farmer_id), s])
+    );
+
     for (const farmerIdStr of Object.keys(farmers)) {
       const farmerId = Number(farmerIdStr);
       const farmerItems = farmers[farmerId];
 
       // Total memakai harga efektif (snapshot negosiasi bila ada)
-      let totalHarga = 0;
+      let subtotalProduk = 0;
       for (const item of farmerItems) {
-        totalHarga += Number(item.harga_efektif) * Number(item.jumlah);
+        subtotalProduk += Number(item.harga_efektif) * Number(item.jumlah);
       }
+      const serviceFeeAmount = computeServiceFee(subtotalProduk);
+      const shipping = shippingByFarmer.get(farmerId);
+      const method = shipping?.method ?? 'pickup';
+      let shippingCost = 0;
+      let courier: string | null = null;
+      let service: string | null = null;
+      let etd: string | null = null;
+      let weightGram: number | null = null;
+      let originCityId: number | null = null;
+      let destinationCityId: number | null = null;
+
+      if (method === 'expedition') {
+        const fail = (error: string) => {
+          client.query('ROLLBACK').catch(() => undefined);
+          res.status(400).json({ error });
+        };
+        if (!shippingService.isProviderConfigured()) {
+          fail('Layanan ekspedisi belum tersedia. Pilih ambil sendiri.');
+          return;
+        }
+        originCityId = origins.get(farmerId) ?? null;
+        destinationCityId = shipping?.destination_city_id ?? null;
+        courier = shipping?.courier ?? null;
+        service = shipping?.service ?? null;
+        if (!originCityId || !destinationCityId || !courier || !service) {
+          fail('Alamat pengambilan, kota tujuan, kurir, dan layanan wajib diisi.');
+          return;
+        }
+        const weight = farmerItems.reduce(
+          (sum, item) => sum + Number(item.berat_gram ?? 0) * Number(item.jumlah),
+          0
+        );
+        if (weight <= 0) {
+          fail('Berat produk belum diisi petani, ongkir tidak dapat dihitung.');
+          return;
+        }
+        weightGram = weight;
+        const options = await shippingService.costs({
+          origin: originCityId,
+          destination: destinationCityId,
+          weightGram: weight,
+          courier,
+        });
+        const selected = options.find(
+          (o) =>
+            o.courier === courier!.toLowerCase() &&
+            o.service.toLowerCase() === service!.toLowerCase()
+        );
+        if (!selected) {
+          fail('Layanan pengiriman tidak tersedia untuk rute dan berat ini.');
+          return;
+        }
+        shippingCost = selected.cost;
+        etd = selected.etd || null;
+      }
+
+      const totalHarga = subtotalProduk + serviceFeeAmount + shippingCost;
 
       // Buat pesanan baru
       const orderResult = await client.query(
-        `INSERT INTO orders (buyer_id, farmer_id, alamat_pengiriman, total_harga, status)
-         VALUES ($1, $2, $3, $4, 'pending')
+        `INSERT INTO orders (
+           buyer_id, farmer_id, alamat_pengiriman,
+           subtotal_produk, service_fee_rate, service_fee_amount, shipping_cost,
+           shipping_method, shipping_courier, shipping_service, shipping_eta,
+           shipping_weight_gram, shipping_origin_city_id, shipping_destination_city_id,
+           total_harga, status
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'pending')
          RETURNING *`,
-        [buyerId, farmerId, alamat_pengiriman, totalHarga.toFixed(2)]
+        [
+          buyerId,
+          farmerId,
+          alamat_pengiriman,
+          subtotalProduk.toFixed(2),
+          SERVICE_FEE_RATE,
+          serviceFeeAmount.toFixed(2),
+          shippingCost.toFixed(2),
+          method,
+          courier,
+          service,
+          etd,
+          weightGram,
+          originCityId,
+          destinationCityId,
+          totalHarga.toFixed(2),
+        ]
       );
 
       const order = orderResult.rows[0];

@@ -4,16 +4,19 @@ import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import 'chat_offer_sheet.dart';
 import '../negotiation/negotiation_detail_screen.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final int roomId;
   final String title;
+  final Map<String, dynamic>? product;
 
   const ChatDetailScreen({
     super.key,
     required this.roomId,
     required this.title,
+    this.product,
   });
 
   @override
@@ -24,6 +27,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final _controller = TextEditingController();
   late Future<Map<String, dynamic>> _future = Api.messages(widget.roomId);
   int? _myId;
+  int? _farmerId;
 
   @override
   void initState() {
@@ -31,6 +35,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     Api.savedUser.then((user) {
       if (mounted) setState(() => _myId = int.tryParse('${user?['id']}'));
     });
+    Api.chatRoom(widget.roomId)
+        .then((room) {
+          if (mounted) {
+            setState(() => _farmerId = int.tryParse('${room['farmer_id']}'));
+          }
+        })
+        .catchError((_) {});
     Api.markChatRead(widget.roomId).catchError((_) {});
   }
 
@@ -56,9 +67,43 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     if (ok) _reload();
   }
 
+  Future<void> _openOffer() async {
+    final role = await Api.role;
+    if (!mounted) return;
+    if (role != 'pembeli') {
+      showMessage(
+        context,
+        'Hanya pembeli yang dapat mengirim penawaran',
+        error: true,
+      );
+      return;
+    }
+    final farmerId = _farmerId ?? 0;
+    if (farmerId == 0) {
+      showMessage(context, 'Percakapan belum siap', error: true);
+      return;
+    }
+    final result = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          ChatOfferSheet(farmerId: farmerId, initialProduct: widget.product),
+    );
+    if (result == true && mounted) _reload();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
+    appBar: AppBar(
+      title: Text(widget.title),
+      actions: [
+        IconButton(
+          onPressed: _farmerId == null ? null : _openOffer,
+          icon: const Icon(Icons.handshake_outlined),
+          tooltip: 'Kirim penawaran',
+        ),
+      ],
+    ),
     body: Column(
       children: [
         Expanded(
@@ -89,16 +134,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     mine:
                         _myId != null &&
                         int.tryParse('${message['sender_id']}') == _myId,
-                    onNegotiationTap: () {
+                    onNegotiationTap: () async {
                       final id = int.tryParse('${message['negotiation_id']}');
-                      if (id != null) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => NegotiationDetailScreen(id: id),
-                          ),
-                        );
-                      }
+                      if (id == null) return;
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => NegotiationDetailScreen(id: id),
+                        ),
+                      );
+                      _reload();
                     },
                   );
                 },

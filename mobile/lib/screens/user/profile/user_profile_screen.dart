@@ -6,6 +6,7 @@ import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
 import '../../shared/onboarding_screen.dart';
+import '../cart/cart_screen.dart';
 import '../orders/user_orders_screen.dart';
 import '../../shared/chat/chats_screen.dart';
 import '../../shared/negotiation/negotiations_screen.dart';
@@ -88,7 +89,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Profil'),
-      actions: const [NotificationButton()],
+      actions: [
+        CartIconButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          ),
+        ),
+        NotificationButton(),
+      ],
     ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _future,

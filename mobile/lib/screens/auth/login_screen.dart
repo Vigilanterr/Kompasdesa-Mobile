@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_helpers.dart';
+import '../../l10n/app_localizations.dart';
 import '../shared/main_shell.dart';
 import 'register_screen.dart';
 
@@ -23,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
 
     setState(() {
       _loading = true;
@@ -35,12 +37,12 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = result['user'];
 
       if (token == null || token.toString().isEmpty || user is! Map) {
-        throw Exception('Respons login tidak valid. Silakan coba lagi.');
+        throw Exception(l10n.auth_invalidResponse);
       }
       final account = Map<String, dynamic>.from(user);
       final role = account['role']?.toString();
       if (role != 'petani' && role != 'pembeli') {
-        throw Exception('Role akun tidak dikenali. Hubungi administrator.');
+        throw Exception(l10n.auth_roleUnknown);
       }
 
       await Api.saveSession(token.toString(), account);
@@ -67,6 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -81,8 +84,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     _BrandHeader(),
                     const SizedBox(height: 42),
-                    const Text(
-                      'Selamat datang kembali!',
+                    Text(
+                      l10n.auth_welcomeBack,
                       style: TextStyle(
                         fontSize: 27,
                         height: 1.2,
@@ -91,8 +94,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 9),
-                    const Text(
-                      'Masuk ke akun KompasDesa untuk mulai terhubung langsung dengan petani dan pembeli.',
+                    Text(
+                      l10n.auth_loginSubtitle,
                       style: TextStyle(
                         color: Color(0xFF718078),
                         height: 1.5,
@@ -100,29 +103,29 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 30),
-                    const _FieldLabel('Email'),
+                    _FieldLabel(l10n.auth_email),
                     const SizedBox(height: 9),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: _inputDecoration(
-                        hint: 'Masukkan email kamu',
+                        hint: l10n.auth_emailHint,
                         icon: Icons.email_outlined,
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Email wajib diisi';
+                          return l10n.auth_emailRequired;
                         }
                         if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$')
                             .hasMatch(value.trim())) {
-                          return 'Format email tidak valid';
+                          return l10n.auth_emailInvalid;
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 20),
-                    const _FieldLabel('Password'),
+                    _FieldLabel(l10n.auth_password),
                     const SizedBox(height: 9),
                     TextFormField(
                       controller: _password,
@@ -131,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onFieldSubmitted: (_) => _login(),
                       decoration:
                           _inputDecoration(
-                            hint: 'Masukkan password',
+                            hint: l10n.auth_passwordHint,
                             icon: Icons.lock_outline,
                           ).copyWith(
                             suffixIcon: IconButton(
@@ -147,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Password wajib diisi';
+                          return l10n.auth_passwordRequired;
                         }
                         return null;
                       },
@@ -198,8 +201,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Masuk',
+                            : Text(
+                                l10n.auth_login,
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -211,8 +214,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'Belum punya akun?',
+                        Text(
+                          l10n.auth_noAccount,
                           style: TextStyle(color: Color(0xFF718078)),
                         ),
                         TextButton(
@@ -224,8 +227,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     builder: (_) => const RegisterScreen(),
                                   ),
                                 ),
-                          child: const Text(
-                            'Daftar sekarang',
+                          child: Text(
+                            l10n.auth_registerNow,
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -245,6 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
 class _BrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       children: [
         Container(
@@ -255,10 +259,10 @@ class _BrandHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        const Column(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            const Text(
               'KompasDesa',
               style: TextStyle(
                 color: AppTheme.darkGreen,
@@ -267,7 +271,7 @@ class _BrandHeader extends StatelessWidget {
               ),
             ),
             Text(
-              'Menghubungkan hasil bumi',
+              l10n.auth_brandSubtitle,
               style: TextStyle(color: Color(0xFF819087), fontSize: 11),
             ),
           ],

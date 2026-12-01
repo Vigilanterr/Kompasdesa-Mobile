@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import '../../user/payment/payment_screen.dart';
 
 class _ReviewInput {
   final int rating;
@@ -72,24 +74,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     try {
       final result = await Api.createPayment(widget.id);
       if (!mounted) return;
-      final url = result is Map ? (result['redirect_url'] ?? '') : '';
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Lanjutkan pembayaran'),
-          content: Text(
-            url.toString().isNotEmpty
-                ? 'Buka tautan pembayaran berikut:\n\n$url'
-                : 'Token pembayaran berhasil dibuat. Selesaikan pembayaran melalui halaman pesanan.',
+      final map = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+      final payment = map['payment'] is Map ? Map<String, dynamic>.from(map['payment']) : <String, dynamic>{};
+      final status = payment['status']?.toString();
+      if (status == 'paid') {
+        showMessage(context, AppLocalizations.of(context).payment_success);
+        _reload();
+        return;
+      }
+      final url = (map['redirect_url'] ?? '').toString();
+      final token = (map['snap_token'] ?? '').toString();
+      if (url.isEmpty && token.isEmpty) {
+        showMessage(context, AppLocalizations.of(context).payment_pending);
+        _reload();
+        return;
+      }
+      final orderData = await _future;
+      final total = num.tryParse('${orderData['total_harga'] ?? payment['jumlah_pembayaran'] ?? 0}') ?? 0;
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PaymentScreen(
+            orderId: widget.id,
+            redirectUrl: url,
+            snapToken: token.isEmpty ? null : token,
+            total: total,
+            orderLabel: '#${widget.id}',
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Tutup'),
-            ),
-          ],
         ),
       );
+      if (mounted) _reload();
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
     }
@@ -209,18 +224,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       );
                     }),
                     const Divider(),
-                    ListTile(
-                      title: const Text(
-                        'Total',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      trailing: Text(
-                        rupiah(order['total_harga']),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.primary,
-                          fontSize: 16,
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Column(
+                        children: [
+                          if (order['subtotal_produk'] != null)
+                            _amountRow(AppLocalizations.of(context).checkout_subtotal, rupiah(order['subtotal_produk'])),
+                          if (order['service_fee_amount'] != null)
+                            _amountRow(AppLocalizations.of(context).checkout_serviceFee, rupiah(order['service_fee_amount'])),
+                          if (order['shipping_cost'] != null)
+                            _amountRow(AppLocalizations.of(context).checkout_shippingCost, rupiah(order['shipping_cost'])),
+                          const SizedBox(height: 4),
+                          _amountRow(
+                            AppLocalizations.of(context).checkout_totalPayment,
+                            rupiah(order['total_harga']),
+                            bold: true,
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -233,8 +253,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     Icons.location_on_outlined,
                     color: AppTheme.primary,
                   ),
-                  title: const Text('Alamat / metode penerimaan'),
-                  subtitle: Text('${order['alamat_pengiriman'] ?? '-'}'),
+                  title: Text(AppLocalizations.of(context).order_address),
+                  subtitle: Text(
+                    [
+                      order['shipping_method'] == 'expedition'
+                          ? AppLocalizations.of(context).shipping_expedition
+                          : AppLocalizations.of(context).shipping_selfPickup,
+                      if (order['shipping_courier'] != null)
+                        '${order['shipping_courier']} ${order['shipping_service'] ?? ''}',
+                      '${order['alamat_pengiriman'] ?? '-'}',
+                    ].join(' • '),
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -277,7 +306,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               FilledButton.icon(
                 onPressed: _pay,
                 icon: const Icon(Icons.payment_outlined),
-                label: const Text('Bayar sekarang'),
+                label: Text(AppLocalizations.of(context).order_payNow),
               ),
             );
             buttons.add(const SizedBox(height: 8));
@@ -285,7 +314,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               OutlinedButton.icon(
                 onPressed: _cancel,
                 icon: const Icon(Icons.cancel_outlined),
-                label: const Text('Batalkan pesanan'),
+                label: Text(AppLocalizations.of(context).order_cancel),
               ),
             );
           }
@@ -317,6 +346,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     'completed' => 'Tandai selesai',
     _ => 'Ubah status',
   };
+
+  Widget _amountRow(String label, String value, {bool bold = false}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      children: [
+        Expanded(child: Text(label, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w700 : FontWeight.w400))),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            color: bold ? AppTheme.primary : null,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _timeline(String? status) {
     const steps = [

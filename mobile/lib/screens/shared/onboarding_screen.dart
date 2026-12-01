@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/locale_controller.dart';
+import '../../l10n/app_localizations.dart';
 import '../auth/login_screen.dart';
-import '../auth/register_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -16,26 +17,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
 
-  static const _pages = [
-    _OnboardingPage(
-      title: 'Dari Petani,\nLangsung ke Anda',
-      description: 'Temukan hasil panen segar langsung dari petani lokal tanpa rantai distribusi yang panjang.',
-      icon: Icons.agriculture_outlined,
-      accent: AppTheme.primary,
-    ),
-    _OnboardingPage(
-      title: 'Harga Adil,\nKualitas Terjaga',
-      description: 'Bandingkan komoditas, bernegosiasi langsung, dan dapatkan harga terbaik untuk kedua pihak.',
-      icon: Icons.handshake_outlined,
-      accent: AppTheme.gold,
-    ),
-    _OnboardingPage(
-      title: 'Bangun Kemitraan\nJangka Panjang',
-      description: 'Terhubung dengan petani dan pembeli terpercaya, lengkap dengan ulasan dan riwayat transaksi.',
-      icon: Icons.storefront_outlined,
-      accent: AppTheme.darkGreen,
-    ),
-  ];
+  List<_OnboardingPage> _pages(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      _OnboardingPage(
+        title: l10n.onboarding_title1,
+        description: l10n.onboarding_desc1,
+        icon: Icons.agriculture_outlined,
+        accent: AppTheme.primary,
+      ),
+      _OnboardingPage(
+        title: l10n.onboarding_title2,
+        description: l10n.onboarding_desc2,
+        icon: Icons.handshake_outlined,
+        accent: AppTheme.gold,
+      ),
+      _OnboardingPage(
+        title: l10n.onboarding_title3,
+        description: l10n.onboarding_desc3,
+        icon: Icons.storefront_outlined,
+        accent: AppTheme.darkGreen,
+      ),
+    ];
+  }
 
   @override
   void dispose() {
@@ -50,9 +54,87 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
+  Future<void> _switchLocale(Locale locale) async {
+    await LocaleController.instance.setLocale(locale);
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  Locale _currentLocale() {
+    final loc = LocaleController.instance.locale.value;
+    return loc.languageCode == 'en' ? const Locale('en') : const Locale('id');
+  }
+
+  Widget _languageSelector() {
+    final current = _currentLocale();
+    return Container(
+      padding: const EdgeInsets.only(right: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: AppTheme.radius,
+        boxShadow: const [
+          BoxShadow(
+            color: Colors.black12,
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<Locale>(
+          value: current,
+          onChanged: (Locale? newLocale) {
+            if (newLocale == null) return;
+            _switchLocale(newLocale);
+          },
+          items: [
+            DropdownMenuItem<Locale>(
+              value: const Locale('id'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.flag_outlined, size: 18, color: AppTheme.primary),
+                  const SizedBox(width: 4),
+                  Text(
+                    'ID',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            DropdownMenuItem<Locale>(
+              value: const Locale('en'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.flag_outlined, size: 18, color: AppTheme.textSecondary),
+                  const SizedBox(width: 4),
+                  Text(
+                    'EN',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          icon: const SizedBox.shrink(),
+          elevation: 0,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isLast = _page == _pages.length - 1;
+    final l10n = AppLocalizations.of(context);
+    final pages = _pages(context);
+    final isLast = _page == pages.length - 1;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -77,22 +159,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   const Spacer(),
-                  TextButton(onPressed: _finish, child: const Text('Lewati')),
+                  _languageSelector(),
                 ],
               ),
             ),
             Expanded(
               child: PageView.builder(
                 controller: _controller,
-                itemCount: _pages.length,
+                itemCount: pages.length,
                 onPageChanged: (value) => setState(() => _page = value),
-                itemBuilder: (context, index) =>
-                    _PageContent(page: _pages[index]),
+                itemBuilder: (context, index) => _PageContent(page: pages[index]),
               ),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(_pages.length, (index) {
+              children: List.generate(pages.length, (index) {
                 final active = index == _page;
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
@@ -124,16 +205,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           );
                         }
                       },
-                      child: Text(isLast ? 'Mulai Sekarang' : 'Lanjut'),
+                      child: Text(
+                        isLast ? l10n.common_startNow : l10n.common_continue,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                    ),
-                    child: const Text('Belum punya akun? Daftar'),
+                    onPressed: () {
+                      if (isLast) {
+                        _finish();
+                      } else {
+                        _controller.nextPage(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOut,
+                        );
+                      }
+                    },
+                    child: Text(l10n.onboarding_haveAccount),
                   ),
                 ],
               ),
@@ -175,7 +264,7 @@ class _PageContent extends StatelessWidget {
             child: Lottie.asset(
               'assets/animations/OnBoardingAnimation.json',
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) =>
+              errorBuilder: (_, _, _) =>
                   Icon(page.icon, size: 120, color: page.accent),
             ),
           ),

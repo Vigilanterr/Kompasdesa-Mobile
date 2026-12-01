@@ -3,36 +3,47 @@ import 'package:flutter/material.dart';
 import '../../../core/app_helpers.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import '../cart/cart_screen.dart';
 import '../../../widgets/shared/notification_button.dart';
 import '../product/product_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  final String? initialQuery;
+  final int? initialCategoryId;
+
+  const SearchScreen({super.key, this.initialQuery, this.initialCategoryId});
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
 
 class _SearchScreenState extends State<SearchScreen> {
   final _query = TextEditingController();
+  final _location = TextEditingController();
   late Future<Map<String, dynamic>> _future = Api.productPage();
   List<dynamic> _categories = [];
   int? _categoryId;
   String _sort = 'newest';
   RangeValues _priceRange = const RangeValues(0, 50000000);
+  bool _inStockOnly = false;
 
   @override
   void initState() {
     super.initState();
+    _query.text = widget.initialQuery ?? '';
+    _categoryId = widget.initialCategoryId;
     Api.categories()
         .then((value) {
           if (mounted) setState(() => _categories = value);
         })
         .catchError((_) {});
+    _search();
   }
 
   @override
   void dispose() {
     _query.dispose();
+    _location.dispose();
     super.dispose();
   }
 
@@ -41,11 +52,25 @@ class _SearchScreenState extends State<SearchScreen> {
       _future = Api.productPage(
         search: _query.text.trim().isEmpty ? null : _query.text.trim(),
         categoryId: _categoryId,
+        location: _location.text.trim().isEmpty ? null : _location.text.trim(),
         minPrice: _priceRange.start > 0 ? _priceRange.start : null,
         maxPrice: _priceRange.end < 50000000 ? _priceRange.end : null,
+        status: _inStockOnly ? 'ready' : null,
         sort: _sort,
       );
     });
+  }
+
+  Future<void> _resetFilters() async {
+    setState(() {
+      _query.clear();
+      _categoryId = null;
+      _location.clear();
+      _priceRange = const RangeValues(0, 50000000);
+      _inStockOnly = false;
+      _sort = 'newest';
+    });
+    _search();
   }
 
   Future<void> _openFilters() async {
@@ -57,13 +82,21 @@ class _SearchScreenState extends State<SearchScreen> {
         categoryId: _categoryId,
         sort: _sort,
         range: _priceRange,
+        location: _location.text,
+        inStockOnly: _inStockOnly,
       ),
     );
     if (result == null) return;
+    if (result['reset'] == true) {
+      _resetFilters();
+      return;
+    }
     setState(() {
       _categoryId = result['categoryId'] as int?;
       _sort = result['sort'] as String;
       _priceRange = result['range'] as RangeValues;
+      _location.text = result['location'] as String? ?? '';
+      _inStockOnly = result['inStockOnly'] as bool? ?? false;
     });
     _search();
   }
@@ -72,7 +105,15 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Cari komoditas'),
-      actions: const [NotificationButton()],
+      actions: [
+        CartIconButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          ),
+        ),
+        NotificationButton(),
+      ],
     ),
     body: Column(
       children: [
@@ -182,12 +223,16 @@ class _FilterSheet extends StatefulWidget {
   final int? categoryId;
   final String sort;
   final RangeValues range;
+  final String location;
+  final bool inStockOnly;
 
   const _FilterSheet({
     required this.categories,
     required this.categoryId,
     required this.sort,
     required this.range,
+    required this.location,
+    required this.inStockOnly,
   });
 
   @override
@@ -198,6 +243,10 @@ class _FilterSheetState extends State<_FilterSheet> {
   late int? _categoryId = widget.categoryId;
   late String _sort = widget.sort;
   late RangeValues _range = widget.range;
+  late final TextEditingController _location = TextEditingController(
+    text: widget.location,
+  );
+  late bool _inStockOnly = widget.inStockOnly;
 
   static const _sorts = [
     ('newest', 'Terbaru'),
@@ -205,6 +254,12 @@ class _FilterSheetState extends State<_FilterSheet> {
     ('price_desc', 'Harga tertinggi'),
     ('rating', 'Rating tertinggi'),
   ];
+
+  @override
+  void dispose() {
+    _location.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -270,14 +325,49 @@ class _FilterSheetState extends State<_FilterSheet> {
           labels: RangeLabels(rupiah(_range.start), rupiah(_range.end)),
           onChanged: (value) => setState(() => _range = value),
         ),
+        const SizedBox(height: 16),
+        const Text(
+          'Lokasi petani',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 8),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, {
-            'categoryId': _categoryId,
-            'sort': _sort,
-            'range': _range,
-          }),
-          child: const Text('Terapkan'),
+        TextField(
+          controller: _location,
+          decoration: const InputDecoration(
+            hintText: 'Kota atau alamat petani',
+            prefixIcon: Icon(Icons.location_on_outlined),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SwitchListTile(
+          value: _inStockOnly,
+          onChanged: (value) => setState(() => _inStockOnly = value),
+          title: const Text('Hanya yang tersedia'),
+          contentPadding: EdgeInsets.zero,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context, {'reset': true}),
+                child: const Text('Reset'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, {
+                  'categoryId': _categoryId,
+                  'sort': _sort,
+                  'range': _range,
+                  'location': _location.text,
+                  'inStockOnly': _inStockOnly,
+                }),
+                child: const Text('Terapkan'),
+              ),
+            ),
+          ],
         ),
       ],
     ),

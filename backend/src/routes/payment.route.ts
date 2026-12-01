@@ -35,7 +35,12 @@
  *         description: Detail pembayaran
  */
 import { Router } from 'express';
-import { createPayment, getPaymentById, handleMidtransWebhook } from '../controllers/payment.controller';
+import {
+  createPayment,
+  getPaymentById,
+  getPaymentByOrder,
+  handleMidtransWebhook,
+} from '../controllers/payment.controller';
 import { authMiddleware, role } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -47,6 +52,7 @@ router.post('/webhook', (_req, res) => {
 router.use(authMiddleware);
 
 router.post('/', role('pembeli'), createPayment);
+router.get('/order/:orderId', role('pembeli'), getPaymentByOrder);
 router.get('/:id', getPaymentById);
 
 export default router;

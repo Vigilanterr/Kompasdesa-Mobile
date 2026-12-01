@@ -1,0 +1,66 @@
+Analyzing mobile...                                             
+
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\core\app_helpers.dart:99:17 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\core\app_helpers.dart:102:17 - use_build_context_synchronously
+   info - Unnecessary instance of 'Container'. Try removing the 'Container' (but not its children) from the widget tree - lib\screens\auth\login_screen.dart:254:9 - avoid_unnecessary_containers
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\harvest\harvest_calendar_screen.dart:396:41 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\harvest\harvest_calendar_screen.dart:396:45 - unnecessary_underscores
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\farmer\harvest\harvest_detail_screen.dart:36:7 - use_build_context_synchronously
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\harvest\harvest_detail_screen.dart:83:39 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\harvest\harvest_detail_screen.dart:83:43 - unnecessary_underscores
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\screens\farmer\harvest\harvest_detail_screen.dart:146:17 - curly_braces_in_flow_control_structures
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\orders\farmer_orders_screen.dart:83:41 - unnecessary_underscores
+   info - Unnecessary use of string interpolation. Try replacing the string literal with the variable name - lib\screens\farmer\orders\farmer_orders_screen.dart:101:31 - unnecessary_string_interpolations
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\products\farmer_products_screen.dart:96:55 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\farmer\products\farmer_products_screen.dart:96:59 - unnecessary_underscores
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\farmer\products\farmer_products_screen.dart:200:7 - use_build_context_synchronously
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\chat\chats_screen.dart:134:41 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\chat\chats_screen.dart:309:41 - unnecessary_underscores
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\shared\main_shell.dart:32:9 - use_build_context_synchronously
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\negotiation\negotiations_screen.dart:80:41 - unnecessary_underscores
+  error - Undefined name 'l10n'. Try correcting the name to one that is defined, or defining the name - lib\screens\shared\notifications_screen.dart:44:16 - undefined_identifier
+  error - The expression doesn't evaluate to a function, so it can't be invoked - lib\screens\shared\notifications_screen.dart:101:21 - invocation_of_non_function_expression
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\notifications_screen.dart:159:41 - unnecessary_underscores
+  error - Local variable '_iconFor' can't be referenced before it is declared. Try moving the declaration to before the first use, or renaming the local variable so that it doesn't hide a name from an enclosing scope - lib\screens\shared\notifications_screen.dart:171:29 - referenced_before_declaration
+warning - Dead code. Try removing the code, or fixing the code before it so that it can be reached - lib\screens\shared\notifications_screen.dart:221:3 - dead_code
+   info - The local variable '_iconFor' starts with an underscore. Try renaming the variable to not start with an underscore - lib\screens\shared\notifications_screen.dart:221:12 - no_leading_underscores_for_local_identifiers
+  error - Expected to find '}' - lib\screens\shared\notifications_screen.dart:240:1 - expected_token
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\shared\orders\order_detail_screen.dart:66:7 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\shared\orders\order_detail_screen.dart:120:7 - use_build_context_synchronously
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\orders\order_detail_screen.dart:503:45 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\orders\order_detail_screen.dart:503:49 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\splash_screen.dart:52:37 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\shared\splash_screen.dart:54:44 - unnecessary_underscores
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\user\checkout\checkout_screen.dart:404:41 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\user\checkout\checkout_screen.dart:404:63 - deprecated_member_use
+warning - The '!' will have no effect because the receiver can't be null. Try removing the '!' operator - lib\screens\user\checkout\checkout_screen.dart:408:32 - unnecessary_non_null_assertion
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\user\checkout\checkout_screen.dart:411:21 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\screens\user\checkout\checkout_screen.dart:412:21 - deprecated_member_use
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\farmer\farmer_store_screen.dart:218:61 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\farmer\farmer_store_screen.dart:218:65 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\home\user_home_screen.dart:236:35 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\orders\user_orders_screen.dart:97:41 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\product\product_detail_screen.dart:177:47 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\product\product_detail_screen.dart:177:51 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\product\product_detail_screen.dart:363:61 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\product\product_detail_screen.dart:363:65 - unnecessary_underscores
+   info - Don't use 'BuildContext's across async gaps. Try rewriting the code to not use the 'BuildContext', or guard the use with a 'mounted' check - lib\screens\user\profile\user_profile_screen.dart:64:7 - use_build_context_synchronously
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\screens\user\search\search_screen.dart:143:37 - unnecessary_underscores
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:272:7 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:279:7 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:305:11 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:440:13 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:441:13 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:516:7 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:517:7 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:580:9 - use_null_aware_elements
+   info - Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' - lib\services\api.dart:642:17 - use_null_aware_elements
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\widgets\farmer\product_form_screen.dart:226:23 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\widgets\farmer\product_form_screen.dart:228:23 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\widgets\farmer\product_form_screen.dart:259:29 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block. Try wrapping the statement in a block - lib\widgets\farmer\product_form_screen.dart:273:29 - curly_braces_in_flow_control_structures
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\widgets\shared\common.dart:154:17 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\widgets\shared\common.dart:202:43 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores. Try using '_' - lib\widgets\shared\common.dart:202:47 - unnecessary_underscores
+
+62 issues found. (ran in 5.7s)

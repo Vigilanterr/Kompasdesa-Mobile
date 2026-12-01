@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/shared/common.dart';
+import '../shared/chat/chats_screen.dart';
 import 'home/user_home_screen.dart';
 import 'search/search_screen.dart';
-import 'cart/cart_screen.dart';
 import 'orders/user_orders_screen.dart';
 import 'profile/user_profile_screen.dart';
 
@@ -17,38 +19,47 @@ class UserShell extends StatefulWidget {
 class _UserShellState extends State<UserShell> {
   int _index = 0;
 
-  static const _destinations = [
-    NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
-      label: 'Beranda',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.search_outlined),
-      selectedIcon: Icon(Icons.search),
-      label: 'Cari',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.shopping_bag_outlined),
-      selectedIcon: Icon(Icons.shopping_bag),
-      label: 'Keranjang',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.receipt_long_outlined),
-      selectedIcon: Icon(Icons.receipt_long),
-      label: 'Pesanan',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      selectedIcon: Icon(Icons.person),
-      label: 'Profil',
-    ),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    CartCount.refresh();
+  }
+
+  List<NavigationDestination> _destinations(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      NavigationDestination(
+        icon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(Icons.home),
+        label: l10n.nav_home,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.search_outlined),
+        selectedIcon: const Icon(Icons.search),
+        label: l10n.nav_explore,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.chat_bubble_outline),
+        selectedIcon: const Icon(Icons.chat_bubble),
+        label: l10n.nav_chat,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.receipt_long_outlined),
+        selectedIcon: const Icon(Icons.receipt_long),
+        label: l10n.nav_orders,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.person_outline),
+        selectedIcon: const Icon(Icons.person),
+        label: l10n.nav_profile,
+      ),
+    ];
+  }
 
   static final _pages = [
     UserHomeScreen(),
     SearchScreen(),
-    CartScreen(),
+    ChatsScreen(),
     UserOrdersScreen(),
     UserProfileScreen(),
   ];
@@ -59,7 +70,7 @@ class _UserShellState extends State<UserShell> {
     bottomNavigationBar: NavigationBar(
       selectedIndex: _index,
       onDestinationSelected: (value) => setState(() => _index = value),
-      destinations: _destinations,
+      destinations: _destinations(context),
       backgroundColor: Colors.white,
       indicatorColor: AppTheme.primary.withValues(alpha: 0.10),
     ),

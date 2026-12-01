@@ -5,6 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
+import '../cart/cart_screen.dart';
 import '../product/product_detail_screen.dart';
 
 class FarmerStoreScreen extends StatefulWidget {
@@ -33,7 +34,15 @@ class _FarmerStoreScreenState extends State<FarmerStoreScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Toko petani'),
-      actions: const [NotificationButton()],
+      actions: [
+        CartIconButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          ),
+        ),
+        NotificationButton(),
+      ],
     ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _future,

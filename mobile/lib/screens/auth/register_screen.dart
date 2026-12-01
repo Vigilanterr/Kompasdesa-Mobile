@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api.dart';
 import '../../core/app_theme.dart';
 import '../../core/app_helpers.dart';
+import '../../l10n/app_localizations.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
 
     setState(() => _loading = true);
     try {
@@ -37,7 +39,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       if (!mounted) return;
-      showMessage(context, 'Akun berhasil dibuat. Silakan masuk.');
+      showMessage(context, l10n.auth_accountCreated);
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -63,6 +65,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -81,8 +84,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Bergabung dengan KompasDesa',
+                    Text(
+                      l10n.auth_registerTitle,
                       style: TextStyle(
                         fontSize: 26,
                         height: 1.2,
@@ -91,8 +94,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: 9),
-                    const Text(
-                      'Buat akun dan mulai membangun hubungan langsung antara petani dan pembeli.',
+                    Text(
+                      l10n.auth_registerSubtitle,
                       style: TextStyle(
                         color: Color(0xFF718078),
                         height: 1.5,
@@ -100,64 +103,64 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    const _Label('Nama lengkap'),
+                    _Label(l10n.auth_name),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _name,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
                       decoration: _decoration(
-                        'Masukkan nama lengkap',
+                        l10n.auth_nameHint,
                         Icons.person_outline,
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Nama wajib diisi';
+                          return l10n.auth_nameRequired;
                         }
                         if (value.trim().length < 3) {
-                          return 'Nama minimal 3 karakter';
+                          return l10n.auth_nameMin;
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 17),
-                    const _Label('Email'),
+                    _Label(l10n.auth_email),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       decoration: _decoration(
-                        'Masukkan email aktif',
+                        l10n.auth_emailHint,
                         Icons.email_outlined,
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Email wajib diisi';
+                          return l10n.auth_emailRequired;
                         }
                         if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$')
                             .hasMatch(value.trim())) {
-                          return 'Format email tidak valid';
+                          return l10n.auth_emailInvalid;
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 17),
-                    const _Label('Daftar sebagai'),
+                    _Label(l10n.auth_role),
                     const SizedBox(height: 10),
                     Column(
                       children: [
                         _RoleCard(
-                          title: 'Daftar sebagai Pembeli',
-                          description: 'Temukan hasil pertanian langsung dari petani, bandingkan komoditas, dan lakukan pemesanan dengan lebih mudah.',
+                          title: l10n.auth_roleBuyerTitle,
+                          description: l10n.auth_roleBuyerDesc,
                           icon: Icons.shopping_basket_outlined,
                           selected: _role == 'pembeli',
                           onTap: () => setState(() => _role = 'pembeli'),
                         ),
                         const SizedBox(height: 10),
                         _RoleCard(
-                          title: 'Daftar sebagai Petani',
-                          description: 'Pasarkan hasil panen, kelola produk dan stok, serta terhubung langsung dengan pembeli.',
+                          title: l10n.auth_roleFarmerTitle,
+                          description: l10n.auth_roleFarmerDesc,
                           icon: Icons.agriculture_outlined,
                           selected: _role == 'petani',
                           onTap: () => setState(() => _role = 'petani'),
@@ -165,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ],
                     ),
                     const SizedBox(height: 17),
-                    const _Label('Password'),
+                    _Label(l10n.auth_password),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _password,
@@ -173,7 +176,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       textInputAction: TextInputAction.next,
                       decoration:
                           _decoration(
-                            'Minimal 8 karakter',
+                            l10n.auth_passwordMinHint,
                             Icons.lock_outline,
                           ).copyWith(
                             suffixIcon: IconButton(
@@ -189,16 +192,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Password wajib diisi';
+                          return l10n.auth_passwordRequired;
                         }
                         if (value.length < 8) {
-                          return 'Password minimal 8 karakter';
+                          return l10n.auth_passwordMin;
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 17),
-                    const _Label('Konfirmasi password'),
+                    _Label(l10n.auth_confirmPassword),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _confirmPassword,
@@ -207,7 +210,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onFieldSubmitted: (_) => _register(),
                       decoration:
                           _decoration(
-                            'Ulangi password',
+                            l10n.auth_confirmPasswordHint,
                             Icons.lock_reset_outlined,
                           ).copyWith(
                             suffixIcon: IconButton(
@@ -223,10 +226,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Konfirmasi password wajib diisi';
+                          return l10n.auth_confirmPasswordRequired;
                         }
                         if (value != _password.text) {
-                          return 'Password tidak sama';
+                          return l10n.auth_passwordMismatch;
                         }
                         return null;
                       },
@@ -246,8 +249,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text(
-                                'Buat akun',
+                            : Text(
+                                l10n.auth_createAccount,
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -259,8 +262,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'Sudah punya akun?',
+                        Text(
+                          l10n.auth_haveAccount,
                           style: TextStyle(color: Color(0xFF718078)),
                         ),
                         TextButton(
@@ -272,8 +275,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     builder: (_) => const LoginScreen(),
                                   ),
                                 ),
-                          child: const Text(
-                            'Masuk',
+                          child: Text(
+                            l10n.auth_login,
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),

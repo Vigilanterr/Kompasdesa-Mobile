@@ -5,41 +5,46 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/app_helpers.dart';
+import '../../core/locale_controller.dart';
+import '../../services/api.dart';
 
 String statusLabel(String? status) {
+  final en = LocaleController.instance.locale.value.languageCode == 'en';
   switch (status) {
     case 'pending':
-      return 'Menunggu';
+      return en ? 'Pending' : 'Menunggu';
     case 'confirmed':
-      return 'Dikonfirmasi';
+      return en ? 'Confirmed' : 'Dikonfirmasi';
     case 'processing':
-      return 'Diproses';
+      return en ? 'Processing' : 'Diproses';
     case 'shipped':
-      return 'Dikirim';
+      return en ? 'Shipped' : 'Dikirim';
     case 'completed':
-      return 'Selesai';
+      return en ? 'Completed' : 'Selesai';
     case 'cancelled':
-      return 'Dibatalkan';
+      return en ? 'Cancelled' : 'Dibatalkan';
     case 'ready':
-      return 'Tersedia';
+      return en ? 'Available' : 'Tersedia';
     case 'sold_out':
-      return 'Stok habis';
+      return en ? 'Out of stock' : 'Stok habis';
     case 'accepted':
-      return 'Disetujui';
+      return en ? 'Accepted' : 'Disetujui';
     case 'rejected':
-      return 'Ditolak';
+      return en ? 'Rejected' : 'Ditolak';
     case 'superseded':
-      return 'Diganti';
+      return en ? 'Superseded' : 'Diganti';
     case 'paid':
-      return 'Lunas';
+      return en ? 'Paid' : 'Lunas';
     case 'failed':
-      return 'Gagal';
+      return en ? 'Failed' : 'Gagal';
     case 'refunded':
-      return 'Dikembalikan';
+      return en ? 'Refunded' : 'Dikembalikan';
     case 'planned':
-      return 'Direncanakan';
+      return en ? 'Planned' : 'Direncanakan';
     case 'harvested':
-      return 'Dipanen';
+      return en ? 'Harvested' : 'Dipanen';
+    case 'expired':
+      return en ? 'Expired' : 'Kedaluwarsa';
     default:
       return status ?? '-';
   }
@@ -215,13 +220,30 @@ class ProductCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    rupiah(product['harga']),
+                    '${rupiah(product['harga'])}/${product['satuan'] ?? ''}',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.primary,
                     ),
                   ),
+                  if ('${product['farmer_nama'] ?? ''}'.isNotEmpty ||
+                      '${product['lokasi'] ?? ''}'.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        [
+                          product['farmer_nama'],
+                          product['lokasi'],
+                        ].where((v) => '${v ?? ''}'.isNotEmpty).join(' • '),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
@@ -300,4 +322,47 @@ Future<String?> pickImageBase64(BuildContext context) async {
       image.mimeType ??
       (image.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
   return 'data:$mime;base64,${base64Encode(bytes)}';
+}
+
+/// Badge keranjang ringan tanpa state management tambahan.
+class CartCount {
+  static final ValueNotifier<int> value = ValueNotifier<int>(0);
+  static bool _loading = false;
+
+  static Future<void> refresh() async {
+    if (_loading) return;
+    _loading = true;
+    try {
+      final cart = await Api.cart();
+      final items = List<dynamic>.from(cart['items'] ?? []);
+      value.value = items.fold<int>(
+        0,
+        (sum, item) => sum + (int.tryParse('${item['jumlah']}') ?? 0),
+      );
+    } catch (_) {
+      // Biarkan angka terakhir tetap tampil saat offline.
+    } finally {
+      _loading = false;
+    }
+  }
+}
+
+class CartIconButton extends StatelessWidget {
+  const CartIconButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: CartCount.value,
+    builder: (context, count, _) => Badge(
+      isLabelVisible: count > 0,
+      label: Text('$count'),
+      child: IconButton(
+        onPressed: onPressed,
+        icon: const Icon(Icons.shopping_bag_outlined),
+        tooltip: 'Keranjang',
+      ),
+    ),
+  );
 }

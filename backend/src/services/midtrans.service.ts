@@ -26,6 +26,9 @@ export const createMidtransTransaction = async (params: {
             customer_details: {
                 email: params.customer_email,
             },
+            callbacks: {
+                finish: `https://app.kompasdesa.site/payment/finish?order_id=${params.order_id}`,
+            },
         };
 
         const auth = Buffer.from(`${serverKey}:`).toString('base64');

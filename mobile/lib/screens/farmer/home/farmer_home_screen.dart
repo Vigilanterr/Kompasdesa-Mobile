@@ -5,6 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
+import '../../shared/chat/chats_screen.dart';
 import '../harvest/harvest_calendar_screen.dart';
 import '../orders/farmer_orders_screen.dart';
 import '../profile/farmer_profile_screen.dart';
@@ -71,7 +72,17 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           ),
         ],
       ),
-      actions: const [NotificationButton()],
+      actions: [
+        IconButton(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const ChatsScreen()),
+          ),
+          icon: const Icon(Icons.chat_bubble_outline),
+          tooltip: 'Chat',
+        ),
+        const NotificationButton(),
+      ],
     ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _future,

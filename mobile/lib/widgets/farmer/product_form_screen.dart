@@ -22,6 +22,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _price = TextEditingController();
   final _stock = TextEditingController();
   final _photo = TextEditingController();
+  final _weight = TextEditingController();
   int? _categoryId;
   String _unit = 'kg';
   String _status = 'ready';
@@ -49,6 +50,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _stock.text = product?['stok']?.toString() ?? '';
     _unit = product?['satuan']?.toString() ?? 'kg';
     _photo.text = product?['foto_produk']?.toString() ?? '';
+    _weight.text = product?['berat_gram']?.toString() ?? '';
     _categoryId = int.tryParse('${product?['category_id'] ?? ''}');
     _status = product?['status']?.toString() ?? 'ready';
     _loadCategories();
@@ -77,6 +79,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _price.dispose();
     _stock.dispose();
     _photo.dispose();
+    _weight.dispose();
     super.dispose();
   }
 
@@ -108,6 +111,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'deskripsi': _description.text.trim(),
       'harga': num.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
       'stok': int.tryParse(_stock.text) ?? 0,
+      'berat_gram': int.tryParse(_weight.text) ?? 0,
       'satuan': _unit,
       'foto_produk': _photo.text.trim(),
       'status': _status,
@@ -272,6 +276,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _weight,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Berat per satuan (gram)',
+                    helperText: 'Dipakai untuk menghitung ongkir ekspedisi',
+                  ),
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String>(

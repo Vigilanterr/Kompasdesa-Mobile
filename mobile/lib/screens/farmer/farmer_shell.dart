@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'home/farmer_home_screen.dart';
 import 'products/farmer_products_screen.dart';
 import 'harvest/harvest_calendar_screen.dart';
@@ -17,33 +18,36 @@ class FarmerShell extends StatefulWidget {
 class _FarmerShellState extends State<FarmerShell> {
   int _index = 0;
 
-  static const _destinations = [
-    NavigationDestination(
-      icon: Icon(Icons.dashboard_outlined),
-      selectedIcon: Icon(Icons.dashboard),
-      label: 'Beranda',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.inventory_2_outlined),
-      selectedIcon: Icon(Icons.inventory_2),
-      label: 'Produk',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.event_note_outlined),
-      selectedIcon: Icon(Icons.event_note),
-      label: 'Panen',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.receipt_long_outlined),
-      selectedIcon: Icon(Icons.receipt_long),
-      label: 'Pesanan',
-    ),
-    NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      selectedIcon: Icon(Icons.person),
-      label: 'Profil',
-    ),
-  ];
+  List<NavigationDestination> _destinations(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return [
+      NavigationDestination(
+        icon: const Icon(Icons.dashboard_outlined),
+        selectedIcon: const Icon(Icons.dashboard),
+        label: l10n.nav_home,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.inventory_2_outlined),
+        selectedIcon: const Icon(Icons.inventory_2),
+        label: l10n.nav_products,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.event_note_outlined),
+        selectedIcon: const Icon(Icons.event_note),
+        label: l10n.nav_harvest,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.receipt_long_outlined),
+        selectedIcon: const Icon(Icons.receipt_long),
+        label: l10n.nav_orders,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.person_outline),
+        selectedIcon: const Icon(Icons.person),
+        label: l10n.nav_profile,
+      ),
+    ];
+  }
 
   static final _pages = [
     FarmerHomeScreen(),
@@ -59,7 +63,7 @@ class _FarmerShellState extends State<FarmerShell> {
     bottomNavigationBar: NavigationBar(
       selectedIndex: _index,
       onDestinationSelected: (value) => setState(() => _index = value),
-      destinations: _destinations,
+      destinations: _destinations(context),
       backgroundColor: Colors.white,
       indicatorColor: AppTheme.primary.withValues(alpha: 0.10),
     ),

@@ -22,7 +22,17 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     return;
   }
 
-  const { category_id, nama_produk, deskripsi, harga, stok, satuan, foto_produk, status = "ready" } = parsed.data;
+  const {
+    category_id,
+    nama_produk,
+    deskripsi,
+    harga,
+    stok,
+    berat_gram,
+    satuan,
+    foto_produk,
+    status = 'ready',
+  } = parsed.data;
 
   try {
     const fotoUrl = foto_produk.startsWith('data:image')
@@ -30,10 +40,21 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
       : foto_produk;
 
     const result = await pool.query(
-      `INSERT INTO products (farmer_id, category_id, nama_produk, deskripsi, harga, stok, satuan, foto_produk, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO products (farmer_id, category_id, nama_produk, deskripsi, harga, stok, berat_gram, satuan, foto_produk, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
-      [req.user!.id, category_id, nama_produk, deskripsi, harga, stok, satuan, fotoUrl, status]
+      [
+        req.user!.id,
+        category_id,
+        nama_produk,
+        deskripsi,
+        harga,
+        stok,
+        berat_gram ?? null,
+        satuan,
+        fotoUrl,
+        status,
+      ]
     );
     res.status(201).json({ message: "Produk berhasil dibuat", product: result.rows[0] });
   } catch (error) {

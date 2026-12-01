@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/shared/common.dart';
+
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -254,6 +256,7 @@ class Api {
     String? search,
     int? categoryId,
     int? farmerId,
+    String? location,
     num? minPrice,
     num? maxPrice,
     num? minRating,
@@ -269,6 +272,7 @@ class Api {
       if (search != null) 'search': search,
       if (categoryId != null) 'category_id': '$categoryId',
       if (farmerId != null) 'farmer_id': '$farmerId',
+      if (location != null && location.isNotEmpty) 'location': location,
       if (minPrice != null) 'min_price': '$minPrice',
       if (maxPrice != null) 'max_price': '$maxPrice',
       if (minRating != null) 'min_rating': '$minRating',
@@ -385,29 +389,63 @@ class Api {
   static Future<Map<String, dynamic>> cart() async =>
       _map(_map(await _request('GET', '/cart'))['cart']);
 
-  static Future<dynamic> addToCart(int productId, num jumlah) => _request(
-    'POST',
-    '/cart/items',
-    body: {'product_id': productId, 'jumlah': jumlah},
-  );
+  static Future<dynamic> addToCart(int productId, num jumlah) async {
+    final result = await _request(
+      'POST',
+      '/cart/items',
+      body: {'product_id': productId, 'jumlah': jumlah},
+    );
+    await CartCount.refresh();
+    return result;
+  }
 
-  static Future<dynamic> updateCartItem(int id, num jumlah) =>
-      _request('PUT', '/cart/items/$id', body: {'jumlah': jumlah});
+  static Future<dynamic> updateCartItem(int id, num jumlah) async {
+    final result = await _request(
+      'PUT',
+      '/cart/items/$id',
+      body: {'jumlah': jumlah},
+    );
+    await CartCount.refresh();
+    return result;
+  }
 
-  static Future<dynamic> removeCartItem(int id) =>
-      _request('DELETE', '/cart/items/$id');
+  static Future<dynamic> removeCartItem(int id) async {
+    final result = await _request('DELETE', '/cart/items/$id');
+    await CartCount.refresh();
+    return result;
+  }
 
-  static Future<dynamic> clearCart() => _request('DELETE', '/cart');
+  static Future<dynamic> clearCart() async {
+    final result = await _request('DELETE', '/cart');
+    await CartCount.refresh();
+    return result;
+  }
 
   // ORDERS
   static Future<List<dynamic>> orders() async =>
       _list(_map(await _request('GET', '/orders'))['orders']);
 
-  static Future<List<dynamic>> checkout(String address) async => _list(
-    _map(
-      await _request('POST', '/orders', body: {'alamat_pengiriman': address}),
-    )['orders'],
-  );
+  static Future<List<dynamic>> checkout(
+    String address, {
+    List<int>? selectedCartItems,
+    List<Map<String, dynamic>>? shipping,
+  }) async {
+    final orders = _list(
+      _map(
+        await _request(
+          'POST',
+          '/orders',
+          body: {
+            'alamat_pengiriman': address,
+            if (selectedCartItems != null) 'item_ids': selectedCartItems,
+            if (shipping != null) 'shipping': shipping,
+          },
+        ),
+      )['orders'],
+    );
+    await CartCount.refresh();
+    return orders;
+  }
 
   static Future<Map<String, dynamic>> order(int id) async =>
       _map(_map(await _request('GET', '/orders/$id'))['order']);
@@ -461,8 +499,11 @@ class Api {
   static Future<dynamic> cancelNegotiation(int id) =>
       _request('PATCH', '/negotiations/$id/cancel');
 
-  static Future<dynamic> negotiationToCart(int id) =>
-      _request('POST', '/negotiations/$id/add-to-cart');
+  static Future<dynamic> negotiationToCart(int id) async {
+    final result = await _request('POST', '/negotiations/$id/add-to-cart');
+    await CartCount.refresh();
+    return result;
+  }
 
   // CHAT
   static Future<List<dynamic>> chats() async =>
@@ -511,7 +552,42 @@ class Api {
       _request('POST', '/payments', body: {'order_id': orderId});
 
   static Future<Map<String, dynamic>> payment(int id) async =>
-      _map(_map(await _request('GET', '/payments/$id'))['payment']);
+      _map(_map(await _request('GET', '/payments/$id')));
+
+  static Future<Map<String, dynamic>> paymentByOrder(int orderId) async =>
+      _map(await _request('GET', '/payments/order/$orderId'));
+
+  // SHIPPING
+  static Future<Map<String, dynamic>> shippingStatus() async =>
+      _map(await _request('GET', '/shipping/status'));
+
+  static Future<List<dynamic>> shippingCities(String query) async {
+    final data = _map(await _request('GET', '/shipping/cities', query: {'q': query}));
+    return _list(data['cities']);
+  }
+
+  static Future<Map<String, dynamic>> shippingQuote({
+    required List<int> itemIds,
+    required int destinationCityId,
+    String? courier,
+  }) async => _map(
+    await _request(
+      'POST',
+      '/shipping/quote',
+      body: {
+        'item_ids': itemIds,
+        'destination_city_id': destinationCityId,
+        if (courier != null) 'courier': courier,
+      },
+    ),
+  );
+
+  static Future<Map<String, dynamic>> pickupAddress() async =>
+      _map(await _request('GET', '/shipping/pickup-address'));
+
+  static Future<dynamic> savePickupAddress(Map<String, dynamic> body) =>
+      _request('PUT', '/shipping/pickup-address', body: body);
+
 
   static Future<Map<String, dynamic>> farmerDashboard() async =>
       _map(_map(await _request('GET', '/dashboard'))['dashboard']);

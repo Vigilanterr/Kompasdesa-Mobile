@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
+import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
-import '../orders/user_orders_screen.dart';
+import '../checkout/checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -14,16 +15,25 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   late Future<Map<String, dynamic>> _future = Api.cart();
-  final _address = TextEditingController();
+  final Set<int> _selected = <int>{};
 
-  @override
-  void dispose() {
-    _address.dispose();
-    super.dispose();
+  bool _isSelected(Map<String, dynamic> item) =>
+      _selected.contains(int.tryParse('${item['id']}') ?? 0);
+
+  void _toggle(Map<String, dynamic> item, bool value) {
+    final id = int.tryParse('${item['id']}') ?? 0;
+    setState(() {
+      if (value) {
+        _selected.add(id);
+      } else {
+        _selected.remove(id);
+      }
+    });
   }
 
   Future<void> _reload() async {
     setState(() => _future = Api.cart());
+    await CartCount.refresh();
   }
 
   Future<void> _changeQty(Map<String, dynamic> item, int delta) async {
@@ -58,37 +68,14 @@ class _CartScreenState extends State<CartScreen> {
     if (ok) _reload();
   }
 
-  Future<void> _checkout() async {
-    final address = _address.text.trim();
-    if (address.isEmpty) {
-      showMessage(context, 'Alamat pengiriman wajib diisi', error: true);
-      return;
-    }
-    final confirmed = await confirm(
-      context,
-      title: 'Buat pesanan?',
-      message: 'Keranjang akan diproses menjadi pesanan.',
-      confirmLabel: 'Buat',
-    );
-    if (!confirmed) return;
-    final ok = await runAction(
-      context,
-      () => Api.checkout(address),
-      success: 'Pesanan dibuat',
-    );
-    if (ok && mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const UserOrdersScreen()),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Keranjang'),
-      actions: const [NotificationButton()],
+      actions: [
+        CartIconButton(onPressed: () {}),
+        const NotificationButton(),
+      ],
     ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: _future,
@@ -108,19 +95,57 @@ class _CartScreenState extends State<CartScreen> {
             subtitle: 'Cari produk lalu tambahkan ke keranjang.',
           );
         }
+        final selectedItems = items
+            .where((raw) => _isSelected(Map<String, dynamic>.from(raw)))
+            .cast<Map<String, dynamic>>()
+            .toList();
+        final total = selectedItems.fold<num>(
+          0,
+          (sum, item) =>
+              sum +
+              ((num.tryParse('${item['subtotal'] ?? item['total'] ?? 0}') ??
+                      0) *
+                  (num.tryParse('${item['jumlah']}') ?? 1)),
+        );
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              ListTile(
+                title: Text('${items.length} produk'),
+                subtitle: const Text('Pilih item untuk checkout'),
+                leading: Checkbox(
+                  tristate: true,
+                  value: _selected.isEmpty
+                      ? false
+                      : _selected.length == items.length
+                      ? true
+                      : null,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: (value) => setState(() {
+                    if (value == true) {
+                      _selected.addAll(
+                        items
+                            .map((item) => int.tryParse('${item['id']}') ?? 0)
+                            .where((id) => id > 0),
+                      );
+                    } else {
+                      _selected.clear();
+                    }
+                  }),
+                ),
+              ),
               ...items.map((raw) {
                 final item = Map<String, dynamic>.from(raw);
+                final isSelected = _isSelected(item);
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
-                    leading: const Icon(
-                      Icons.shopping_bag_outlined,
-                      color: AppTheme.primary,
+                    leading: Checkbox(
+                      value: isSelected,
+                      onChanged: (value) => _toggle(item, value ?? false),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     title: Text(
                       '${item['nama_produk'] ?? 'Produk'}',
@@ -129,6 +154,7 @@ class _CartScreenState extends State<CartScreen> {
                     subtitle: Text(
                       '${rupiah(item['harga_efektif'])} / ${item['satuan'] ?? 'unit'}',
                     ),
+                    isThreeLine: false,
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -165,7 +191,7 @@ class _CartScreenState extends State<CartScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Total: ${rupiah(cart['total'])}',
+                        'Total: ${rupiah(total)}',
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -173,16 +199,10 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      TextField(
-                        controller: _address,
-                        maxLines: 3,
-                        decoration: const InputDecoration(
-                          labelText: 'Alamat / titik penerimaan',
-                        ),
-                      ),
-                      const SizedBox(height: 14),
                       FilledButton.icon(
-                        onPressed: _checkout,
+                        onPressed: selectedItems.isEmpty
+                            ? null
+                            : () => _checkout(selectedItems),
                         icon: const Icon(Icons.check),
                         label: const Text('Buat pesanan'),
                       ),
@@ -196,4 +216,13 @@ class _CartScreenState extends State<CartScreen> {
       },
     ),
   );
+
+  void _checkout(List<Map<String, dynamic>> selectedItems) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CheckoutScreen(selectedItems: selectedItems),
+      ),
+    );
+  }
 }
