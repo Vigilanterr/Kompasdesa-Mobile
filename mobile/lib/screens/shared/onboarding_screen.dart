@@ -73,11 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         color: Colors.white,
         borderRadius: AppTheme.radius,
         boxShadow: const [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
+          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
       child: DropdownButtonHideUnderline(
@@ -93,7 +89,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.flag_outlined, size: 18, color: AppTheme.primary),
+                  const Icon(
+                    Icons.flag_outlined,
+                    size: 18,
+                    color: AppTheme.primary,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     'ID',
@@ -110,7 +110,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.flag_outlined, size: 18, color: AppTheme.textSecondary),
+                  const Icon(
+                    Icons.flag_outlined,
+                    size: 18,
+                    color: AppTheme.textSecondary,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     'EN',
@@ -168,7 +172,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 controller: _controller,
                 itemCount: pages.length,
                 onPageChanged: (value) => setState(() => _page = value),
-                itemBuilder: (context, index) => _PageContent(page: pages[index]),
+                itemBuilder: (context, index) =>
+                    _PageContent(page: pages[index]),
               ),
             ),
             Row(

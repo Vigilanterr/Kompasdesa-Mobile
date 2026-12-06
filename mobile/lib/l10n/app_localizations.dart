@@ -266,6 +266,96 @@ abstract class AppLocalizations {
   /// **'Profil'**
   String get nav_profile;
 
+  /// No description provided for @home_greeting.
+  ///
+  /// In id, this message translates to:
+  /// **'Halo'**
+  String get home_greeting;
+
+  /// No description provided for @home_subtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Temukan hasil panen terbaru dari petani'**
+  String get home_subtitle;
+
+  /// No description provided for @home_searchHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari sayur, buah, atau hasil panen...'**
+  String get home_searchHint;
+
+  /// No description provided for @home_bannerTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Panen Segar, Langsung dari Petani.'**
+  String get home_bannerTitle;
+
+  /// No description provided for @home_bannerDesc.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil pertanian berkualitas dengan harga transparan. Hubungi petani dan negosiasikan kebutuhanmu.'**
+  String get home_bannerDesc;
+
+  /// No description provided for @home_quickAccess.
+  ///
+  /// In id, this message translates to:
+  /// **'Akses cepat'**
+  String get home_quickAccess;
+
+  /// No description provided for @home_quickExplore.
+  ///
+  /// In id, this message translates to:
+  /// **'Jelajahi Produk'**
+  String get home_quickExplore;
+
+  /// No description provided for @home_quickFarmer.
+  ///
+  /// In id, this message translates to:
+  /// **'Cari Petani'**
+  String get home_quickFarmer;
+
+  /// No description provided for @home_quickOrders.
+  ///
+  /// In id, this message translates to:
+  /// **'Pesanan'**
+  String get home_quickOrders;
+
+  /// No description provided for @home_quickNegotiation.
+  ///
+  /// In id, this message translates to:
+  /// **'Negosiasi'**
+  String get home_quickNegotiation;
+
+  /// No description provided for @home_latestHarvest.
+  ///
+  /// In id, this message translates to:
+  /// **'Hasil Panen Terbaru'**
+  String get home_latestHarvest;
+
+  /// No description provided for @home_recommended.
+  ///
+  /// In id, this message translates to:
+  /// **'Rekomendasi Produk'**
+  String get home_recommended;
+
+  /// No description provided for @home_category.
+  ///
+  /// In id, this message translates to:
+  /// **'Kategori'**
+  String get home_category;
+
+  /// No description provided for @home_farmers.
+  ///
+  /// In id, this message translates to:
+  /// **'Petani pilihan'**
+  String get home_farmers;
+
+  /// No description provided for @home_viewAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat semua'**
+  String get home_viewAll;
+
   /// No description provided for @nav_products.
   ///
   /// In id, this message translates to:
@@ -1124,6 +1214,66 @@ abstract class AppLocalizations {
   /// **'Profil'**
   String get profile_title;
 
+  /// No description provided for @profile_edit.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah'**
+  String get profile_edit;
+
+  /// No description provided for @profile_editTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Ubah profil'**
+  String get profile_editTitle;
+
+  /// No description provided for @profile_orderSummary.
+  ///
+  /// In id, this message translates to:
+  /// **'Pesanan Saya'**
+  String get profile_orderSummary;
+
+  /// No description provided for @profile_viewAll.
+  ///
+  /// In id, this message translates to:
+  /// **'Lihat semua'**
+  String get profile_viewAll;
+
+  /// No description provided for @profile_allOrders.
+  ///
+  /// In id, this message translates to:
+  /// **'Semua pesanan'**
+  String get profile_allOrders;
+
+  /// No description provided for @profile_dataDiri.
+  ///
+  /// In id, this message translates to:
+  /// **'Data diri'**
+  String get profile_dataDiri;
+
+  /// No description provided for @profile_mainAddress.
+  ///
+  /// In id, this message translates to:
+  /// **'Alamat utama'**
+  String get profile_mainAddress;
+
+  /// No description provided for @profile_language.
+  ///
+  /// In id, this message translates to:
+  /// **'Bahasa aplikasi'**
+  String get profile_language;
+
+  /// No description provided for @profile_notifications.
+  ///
+  /// In id, this message translates to:
+  /// **'Notifikasi'**
+  String get profile_notifications;
+
+  /// No description provided for @profile_noAddress.
+  ///
+  /// In id, this message translates to:
+  /// **'Belum diisi'**
+  String get profile_noAddress;
+
   /// No description provided for @profile_save.
   ///
   /// In id, this message translates to:
@@ -1207,6 +1357,60 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Profil toko'**
   String get farmer_storeProfile;
+
+  /// No description provided for @farmer_verified.
+  ///
+  /// In id, this message translates to:
+  /// **'Terverifikasi'**
+  String get farmer_verified;
+
+  /// No description provided for @farmer_totalProducts.
+  ///
+  /// In id, this message translates to:
+  /// **'Total produk'**
+  String get farmer_totalProducts;
+
+  /// No description provided for @farmer_availableProducts.
+  ///
+  /// In id, this message translates to:
+  /// **'Tersedia'**
+  String get farmer_availableProducts;
+
+  /// No description provided for @farmer_ordersIn.
+  ///
+  /// In id, this message translates to:
+  /// **'Pesanan masuk'**
+  String get farmer_ordersIn;
+
+  /// No description provided for @farmer_activity.
+  ///
+  /// In id, this message translates to:
+  /// **'Aktivitas petani'**
+  String get farmer_activity;
+
+  /// No description provided for @farmer_pickupAddress.
+  ///
+  /// In id, this message translates to:
+  /// **'Alamat pengambilan'**
+  String get farmer_pickupAddress;
+
+  /// No description provided for @farmer_savePickup.
+  ///
+  /// In id, this message translates to:
+  /// **'Simpan alamat pengambilan'**
+  String get farmer_savePickup;
+
+  /// No description provided for @farmer_pickupSaved.
+  ///
+  /// In id, this message translates to:
+  /// **'Alamat pengambilan disimpan'**
+  String get farmer_pickupSaved;
+
+  /// No description provided for @farmer_pickupRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Alamat, kota, dan ID kota pengiriman wajib diisi'**
+  String get farmer_pickupRequired;
 
   /// No description provided for @farmer_storeName.
   ///

@@ -94,6 +94,52 @@ class AppLocalizationsId extends AppLocalizations {
   String get nav_profile => 'Profil';
 
   @override
+  String get home_greeting => 'Halo';
+
+  @override
+  String get home_subtitle => 'Temukan hasil panen terbaru dari petani';
+
+  @override
+  String get home_searchHint => 'Cari sayur, buah, atau hasil panen...';
+
+  @override
+  String get home_bannerTitle => 'Panen Segar, Langsung dari Petani.';
+
+  @override
+  String get home_bannerDesc =>
+      'Hasil pertanian berkualitas dengan harga transparan. Hubungi petani dan negosiasikan kebutuhanmu.';
+
+  @override
+  String get home_quickAccess => 'Akses cepat';
+
+  @override
+  String get home_quickExplore => 'Jelajahi Produk';
+
+  @override
+  String get home_quickFarmer => 'Cari Petani';
+
+  @override
+  String get home_quickOrders => 'Pesanan';
+
+  @override
+  String get home_quickNegotiation => 'Negosiasi';
+
+  @override
+  String get home_latestHarvest => 'Hasil Panen Terbaru';
+
+  @override
+  String get home_recommended => 'Rekomendasi Produk';
+
+  @override
+  String get home_category => 'Kategori';
+
+  @override
+  String get home_farmers => 'Petani pilihan';
+
+  @override
+  String get home_viewAll => 'Lihat semua';
+
+  @override
   String get nav_products => 'Produk';
 
   @override
@@ -556,6 +602,36 @@ class AppLocalizationsId extends AppLocalizations {
   String get profile_title => 'Profil';
 
   @override
+  String get profile_edit => 'Ubah';
+
+  @override
+  String get profile_editTitle => 'Ubah profil';
+
+  @override
+  String get profile_orderSummary => 'Pesanan Saya';
+
+  @override
+  String get profile_viewAll => 'Lihat semua';
+
+  @override
+  String get profile_allOrders => 'Semua pesanan';
+
+  @override
+  String get profile_dataDiri => 'Data diri';
+
+  @override
+  String get profile_mainAddress => 'Alamat utama';
+
+  @override
+  String get profile_language => 'Bahasa aplikasi';
+
+  @override
+  String get profile_notifications => 'Notifikasi';
+
+  @override
+  String get profile_noAddress => 'Belum diisi';
+
+  @override
   String get profile_save => 'Simpan profil';
 
   @override
@@ -596,6 +672,34 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get farmer_storeProfile => 'Profil toko';
+
+  @override
+  String get farmer_verified => 'Terverifikasi';
+
+  @override
+  String get farmer_totalProducts => 'Total produk';
+
+  @override
+  String get farmer_availableProducts => 'Tersedia';
+
+  @override
+  String get farmer_ordersIn => 'Pesanan masuk';
+
+  @override
+  String get farmer_activity => 'Aktivitas petani';
+
+  @override
+  String get farmer_pickupAddress => 'Alamat pengambilan';
+
+  @override
+  String get farmer_savePickup => 'Simpan alamat pengambilan';
+
+  @override
+  String get farmer_pickupSaved => 'Alamat pengambilan disimpan';
+
+  @override
+  String get farmer_pickupRequired =>
+      'Alamat, kota, dan ID kota pengiriman wajib diisi';
 
   @override
   String get farmer_storeName => 'Nama toko';

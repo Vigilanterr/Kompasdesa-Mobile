@@ -151,7 +151,7 @@ class UserAvatar extends StatelessWidget {
           ? NetworkImage(imageUrl!)
           : null,
       onBackgroundImageError: imageUrl != null && imageUrl!.isNotEmpty
-          ? (_, __) {}
+          ? (_, _) {}
           : null,
       child: imageUrl == null || imageUrl!.isEmpty
           ? Text(
@@ -192,16 +192,45 @@ class ProductCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Hero(
-                tag: 'product-${product['id']}',
-                child: photo != null && photo.isNotEmpty
-                    ? Image.network(
-                        photo,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const _PlaceholderPhoto(),
-                      )
-                    : const _PlaceholderPhoto(),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'product-${product['id']}',
+                    child: photo != null && photo.isNotEmpty
+                        ? Image.network(
+                            photo,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const _PlaceholderPhoto(),
+                          )
+                        : const _PlaceholderPhoto(),
+                  ),
+                  if (soldOut)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          statusLabel('sold_out'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Padding(
@@ -216,16 +245,26 @@ class ProductCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${rupiah(product['harga'])}/${product['satuan'] ?? ''}',
+                    rupiah(product['harga']),
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.primary,
                     ),
+                  ),
+                  Text(
+                    'per ${product['satuan'] ?? '-'}',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: AppTheme.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   if ('${product['farmer_nama'] ?? ''}'.isNotEmpty ||
                       '${product['lokasi'] ?? ''}'.isNotEmpty)
@@ -244,22 +283,15 @@ class ProductCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Stok ${angka(product['stok'])} ${product['satuan'] ?? ''}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textSecondary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (soldOut) const StatusChip(status: 'sold_out'),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    'Stok ${angka(product['stok'])} ${product['satuan'] ?? ''}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

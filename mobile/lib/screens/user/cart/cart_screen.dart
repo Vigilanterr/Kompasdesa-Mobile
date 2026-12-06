@@ -103,8 +103,8 @@ class _CartScreenState extends State<CartScreen> {
           0,
           (sum, item) =>
               sum +
-                  (num.tryParse('${item['harga'] ?? 0}') ?? 0) *
-                      (num.tryParse('${item['jumlah']}') ?? 1),
+              (num.tryParse('${item['harga'] ?? 0}') ?? 0) *
+                  (num.tryParse('${item['jumlah']}') ?? 1),
         );
         return RefreshIndicator(
           onRefresh: _reload,
