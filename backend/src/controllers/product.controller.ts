@@ -193,11 +193,10 @@ export const getProductById = async (req: Request, res: Response) => {
   try {
     const schema = await hasSchema();
     const ratingCols = schema.rating
-      ? `p.rating AS rating_rata_rata, p.review_count AS jumlah_ulasan,`
+      ? `, p.rating AS rating_rata_rata, p.review_count AS jumlah_ulasan`
       : '';
     const result = await pool.query(
-      `SELECT p.*, u.nama AS farmer_nama,
-              ${ratingCols}
+      `SELECT p.*, u.nama AS farmer_nama${ratingCols}
        FROM products p
        LEFT JOIN users u ON u.id = p.farmer_id
        WHERE p.id = $1`,
