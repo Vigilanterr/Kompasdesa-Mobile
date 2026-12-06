@@ -176,7 +176,7 @@ class Api {
       ).then(_map);
 
   static Future<Map<String, dynamic>> register(
-    String nama,
+    String displayName,
     String email,
     String password,
     String role,
@@ -184,7 +184,12 @@ class Api {
     'POST',
     '/auth/register',
     auth: false,
-    body: {'nama': nama, 'email': email, 'password': password, 'role': role},
+    body: {
+      'nama': displayName,
+      'email': email,
+      'password': password,
+      'role': role,
+    },
   ).then(_map);
 
   // USER / PROFILE

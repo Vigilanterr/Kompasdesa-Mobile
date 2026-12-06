@@ -5,21 +5,40 @@ import { getDashboardExtras } from './farmer.features.controller';
 
 const num = (value: unknown) => Number(value ?? 0);
 
+export const getProductsSummary = async (farmerId: number) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        COUNT(*)::int AS total_products,
+        COUNT(*) FILTER (WHERE status = 'ready')::int AS available_products,
+        COUNT(*) FILTER (WHERE stok <= 10)::int AS low_stock_products,
+        COALESCE((SELECT AVG(rating) FROM products WHERE farmer_id = $1), 0)::numeric(5,2) AS avg_rating
+      FROM products WHERE farmer_id = $1
+    `, [farmerId]);
+
+    const row = result.rows[0];
+    return {
+      total_products: Number(row?.total_products ?? 0),
+      available_products: Number(row?.available_products ?? 0),
+      low_stock_products: Number(row?.low_stock_products ?? 0),
+      avg_rating: Number(row?.avg_rating ?? 0),
+    };
+  } catch {
+    return {
+      total_products: 0,
+      available_products: 0,
+      low_stock_products: 0,
+      avg_rating: 0,
+    };
+  }
+};
+
 export const getDashboard = async (req: AuthRequest, res: Response) => {
   const farmerId = req.user!.id;
 
   try {
     const [productsResult, ordersResult, monthly, extras] = await Promise.all([
-      pool.query(
-        `SELECT
-           COUNT(*) AS total_products,
-           COUNT(*) FILTER (WHERE status = 'ready') AS available_products,
-           COUNT(*) FILTER (WHERE stok <= 10) AS low_stock_products,
-           COALESCE(AVG(rating), 0) AS avg_rating
-         FROM products
-         WHERE farmer_id = $1`,
-        [farmerId]
-      ),
+      getProductsSummary(farmerId),
       pool.query(
         `SELECT
            COUNT(*) AS total_orders,
@@ -58,7 +77,7 @@ export const getDashboard = async (req: AuthRequest, res: Response) => {
       getDashboardExtras(farmerId),
     ]);
 
-    const products = productsResult.rows[0] ?? {};
+    const products = productsResult;
     const orders = ordersResult.rows[0] ?? {};
     const month = monthly.rows[0] ?? {};
     const totalRevenue = num(orders.total_revenue);
@@ -76,16 +95,16 @@ export const getDashboard = async (req: AuthRequest, res: Response) => {
     res.status(200).json({
       role: req.user!.role,
       dashboard: {
-        total_products: num(products.total_products),
-        available_products: num(products.available_products),
+        total_products: products.total_products,
+        available_products: products.available_products,
         total_orders: num(orders.total_orders),
         completed_orders: num(orders.completed_orders),
         total_revenue: totalRevenue,
         stats: {
-          total_products: num(products.total_products),
-          available_products: num(products.available_products),
-          low_stock_products: num(products.low_stock_products),
-          avg_rating: num(products.avg_rating),
+          total_products: products.total_products,
+          available_products: products.available_products,
+          low_stock_products: products.low_stock_products,
+          avg_rating: products.avg_rating,
           total_orders: num(orders.total_orders),
           completed_orders: num(orders.completed_orders),
           pending_orders: num(orders.pending_orders),

@@ -554,6 +554,132 @@ abstract class AppLocalizations {
   /// **'Buat akun untuk mulai membeli atau menjual hasil pertanian.'**
   String get auth_registerSubtitle;
 
+  /// No description provided for @auth_registerEmailTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai dengan email kamu'**
+  String get auth_registerEmailTitle;
+
+  /// No description provided for @auth_registerEmailSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Masukkan email aktif yang akan kamu gunakan untuk masuk ke KompasDesa.'**
+  String get auth_registerEmailSubtitle;
+
+  /// No description provided for @auth_registerEmailHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pastikan email dapat kamu akses untuk menerima informasi akun.'**
+  String get auth_registerEmailHint;
+
+  /// No description provided for @auth_registerRoleTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kamu ingin bergabung sebagai apa?'**
+  String get auth_registerRoleTitle;
+
+  /// No description provided for @auth_registerRoleSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih peran yang paling sesuai dengan kebutuhanmu di KompasDesa.'**
+  String get auth_registerRoleSubtitle;
+
+  /// No description provided for @auth_registerRoleHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilihan ini akan menentukan fitur dan tampilan utama akunmu.'**
+  String get auth_registerRoleHint;
+
+  /// No description provided for @auth_registerNameTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Kami harus memanggilmu siapa?'**
+  String get auth_registerNameTitle;
+
+  /// No description provided for @auth_registerNameSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Tentukan nama panggilan yang akan digunakan saat KompasDesa menyapamu.'**
+  String get auth_registerNameSubtitle;
+
+  /// No description provided for @auth_displayName.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama panggilan'**
+  String get auth_displayName;
+
+  /// No description provided for @auth_displayNameHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Contoh: Haidar'**
+  String get auth_displayNameHint;
+
+  /// No description provided for @auth_displayNameHelp.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama ini akan ditampilkan di beranda, profil, dan interaksi dengan pengguna lain.'**
+  String get auth_displayNameHelp;
+
+  /// No description provided for @auth_displayNamePreview.
+  ///
+  /// In id, this message translates to:
+  /// **'Pratinjau nama di aplikasi'**
+  String get auth_displayNamePreview;
+
+  /// No description provided for @auth_displayNamePreviewEmpty.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama kamu akan muncul di sini'**
+  String get auth_displayNamePreviewEmpty;
+
+  /// No description provided for @auth_registerPasswordTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Amankan akunmu'**
+  String get auth_registerPasswordTitle;
+
+  /// No description provided for @auth_registerPasswordSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Buat password yang kuat agar akun KompasDesa tetap terlindungi.'**
+  String get auth_registerPasswordSubtitle;
+
+  /// No description provided for @auth_passwordSecurityHint.
+  ///
+  /// In id, this message translates to:
+  /// **'Gunakan minimal 8 karakter. Hindari memakai password yang sama dengan akun lain.'**
+  String get auth_passwordSecurityHint;
+
+  /// No description provided for @auth_roleRequired.
+  ///
+  /// In id, this message translates to:
+  /// **'Pilih peran terlebih dahulu untuk melanjutkan.'**
+  String get auth_roleRequired;
+
+  /// No description provided for @auth_nextStep.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjutkan'**
+  String get auth_nextStep;
+
+  /// No description provided for @auth_stepLabel.
+  ///
+  /// In id, this message translates to:
+  /// **'Langkah'**
+  String get auth_stepLabel;
+
+  /// No description provided for @auth_showPassword.
+  ///
+  /// In id, this message translates to:
+  /// **'Tampilkan password'**
+  String get auth_showPassword;
+
+  /// No description provided for @auth_hidePassword.
+  ///
+  /// In id, this message translates to:
+  /// **'Sembunyikan password'**
+  String get auth_hidePassword;
+
   /// No description provided for @auth_brandSubtitle.
   ///
   /// In id, this message translates to:

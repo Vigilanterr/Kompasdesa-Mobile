@@ -244,6 +244,77 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create an account to start buying or selling agricultural products.';
 
   @override
+  String get auth_registerEmailTitle => 'Start with your email';
+
+  @override
+  String get auth_registerEmailSubtitle =>
+      'Enter the active email address you will use to sign in to KompasDesa.';
+
+  @override
+  String get auth_registerEmailHint =>
+      'Make sure you can access this email to receive account information.';
+
+  @override
+  String get auth_registerRoleTitle => 'How would you like to join?';
+
+  @override
+  String get auth_registerRoleSubtitle =>
+      'Choose the role that best matches how you will use KompasDesa.';
+
+  @override
+  String get auth_registerRoleHint =>
+      'This choice determines the main features and experience of your account.';
+
+  @override
+  String get auth_registerNameTitle => 'What should we call you?';
+
+  @override
+  String get auth_registerNameSubtitle =>
+      'Choose the name KompasDesa will use to address you.';
+
+  @override
+  String get auth_displayName => 'Display name';
+
+  @override
+  String get auth_displayNameHint => 'e.g. Haidar';
+
+  @override
+  String get auth_displayNameHelp =>
+      'This name will appear on your home screen, profile, and interactions with other users.';
+
+  @override
+  String get auth_displayNamePreview => 'Name preview in the app';
+
+  @override
+  String get auth_displayNamePreviewEmpty => 'Your name will appear here';
+
+  @override
+  String get auth_registerPasswordTitle => 'Secure your account';
+
+  @override
+  String get auth_registerPasswordSubtitle =>
+      'Create a strong password to help keep your KompasDesa account protected.';
+
+  @override
+  String get auth_passwordSecurityHint =>
+      'Use at least 8 characters. Avoid reusing a password from another account.';
+
+  @override
+  String get auth_roleRequired => 'Choose a role before continuing.';
+
+  @override
+  String get auth_nextStep => 'Continue';
+
+  @override
+  String get auth_stepLabel => 'Step';
+
+  @override
+  String get auth_showPassword => 'Show password';
+
+  @override
+  String get auth_hidePassword => 'Hide password';
+
+  @override
   String get auth_brandSubtitle => 'Connecting the harvest';
 
   @override

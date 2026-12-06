@@ -244,6 +244,78 @@ class AppLocalizationsId extends AppLocalizations {
       'Buat akun untuk mulai membeli atau menjual hasil pertanian.';
 
   @override
+  String get auth_registerEmailTitle => 'Mulai dengan email kamu';
+
+  @override
+  String get auth_registerEmailSubtitle =>
+      'Masukkan email aktif yang akan kamu gunakan untuk masuk ke KompasDesa.';
+
+  @override
+  String get auth_registerEmailHint =>
+      'Pastikan email dapat kamu akses untuk menerima informasi akun.';
+
+  @override
+  String get auth_registerRoleTitle => 'Kamu ingin bergabung sebagai apa?';
+
+  @override
+  String get auth_registerRoleSubtitle =>
+      'Pilih peran yang paling sesuai dengan kebutuhanmu di KompasDesa.';
+
+  @override
+  String get auth_registerRoleHint =>
+      'Pilihan ini akan menentukan fitur dan tampilan utama akunmu.';
+
+  @override
+  String get auth_registerNameTitle => 'Kami harus memanggilmu siapa?';
+
+  @override
+  String get auth_registerNameSubtitle =>
+      'Tentukan nama panggilan yang akan digunakan saat KompasDesa menyapamu.';
+
+  @override
+  String get auth_displayName => 'Nama panggilan';
+
+  @override
+  String get auth_displayNameHint => 'Contoh: Haidar';
+
+  @override
+  String get auth_displayNameHelp =>
+      'Nama ini akan ditampilkan di beranda, profil, dan interaksi dengan pengguna lain.';
+
+  @override
+  String get auth_displayNamePreview => 'Pratinjau nama di aplikasi';
+
+  @override
+  String get auth_displayNamePreviewEmpty => 'Nama kamu akan muncul di sini';
+
+  @override
+  String get auth_registerPasswordTitle => 'Amankan akunmu';
+
+  @override
+  String get auth_registerPasswordSubtitle =>
+      'Buat password yang kuat agar akun KompasDesa tetap terlindungi.';
+
+  @override
+  String get auth_passwordSecurityHint =>
+      'Gunakan minimal 8 karakter. Hindari memakai password yang sama dengan akun lain.';
+
+  @override
+  String get auth_roleRequired =>
+      'Pilih peran terlebih dahulu untuk melanjutkan.';
+
+  @override
+  String get auth_nextStep => 'Lanjutkan';
+
+  @override
+  String get auth_stepLabel => 'Langkah';
+
+  @override
+  String get auth_showPassword => 'Tampilkan password';
+
+  @override
+  String get auth_hidePassword => 'Sembunyikan password';
+
+  @override
   String get auth_brandSubtitle => 'Menghubungkan hasil bumi';
 
   @override
