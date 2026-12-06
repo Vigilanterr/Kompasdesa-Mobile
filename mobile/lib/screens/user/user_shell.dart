@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/shared/common.dart';
-import '../shared/chat/chats_screen.dart';
 import 'home/user_home_screen.dart';
 import 'search/search_screen.dart';
 import 'orders/user_orders_screen.dart';
@@ -39,11 +38,6 @@ class _UserShellState extends State<UserShell> {
         label: l10n.nav_explore,
       ),
       NavigationDestination(
-        icon: const Icon(Icons.chat_bubble_outline),
-        selectedIcon: const Icon(Icons.chat_bubble),
-        label: l10n.nav_chat,
-      ),
-      NavigationDestination(
         icon: const Icon(Icons.receipt_long_outlined),
         selectedIcon: const Icon(Icons.receipt_long),
         label: l10n.nav_orders,
@@ -59,7 +53,6 @@ class _UserShellState extends State<UserShell> {
   static final _pages = [
     UserHomeScreen(),
     SearchScreen(),
-    ChatsScreen(),
     UserOrdersScreen(),
     UserProfileScreen(),
   ];
