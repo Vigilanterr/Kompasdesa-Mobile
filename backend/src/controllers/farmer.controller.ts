@@ -130,7 +130,7 @@ export const listFarmerProducts = async (req: Request, res: Response) => {
     const result = await pool.query(
       isOwner
         ? `SELECT * FROM products WHERE farmer_id = $1 ORDER BY created_at DESC`
-        : `SELECT * FROM products WHERE farmer_id = $1 AND is_published = TRUE ORDER BY created_at DESC`,
+        : `SELECT * FROM products WHERE farmer_id = $1 ORDER BY created_at DESC`,
       [farmerId],
     );
     res.status(200).json({ products: result.rows });
