@@ -21,6 +21,14 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     res.status(400).json({ error: "Input tidak valid" });
     return;
   }
+  if (
+    parsed.data.min_price != null &&
+    parsed.data.max_price != null &&
+    parsed.data.max_price < parsed.data.min_price
+  ) {
+    res.status(400).json({ error: "Harga maksimum harus >= harga minimum" });
+    return;
+  }
 
   const {
     category_id,
@@ -32,6 +40,13 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     satuan,
     foto_produk,
     status = 'ready',
+    min_price,
+    max_price,
+    fixed_price,
+    min_weight_for_nego,
+    quality,
+    is_published,
+    lokasi,
   } = parsed.data;
 
   try {
@@ -40,8 +55,11 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
       : foto_produk;
 
     const result = await pool.query(
-      `INSERT INTO products (farmer_id, category_id, nama_produk, deskripsi, harga, stok, berat_gram, satuan, foto_produk, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      `INSERT INTO products
+         (farmer_id, category_id, nama_produk, deskripsi, harga, stok, berat_gram, satuan,
+          foto_produk, status, min_price, max_price, fixed_price, min_weight_for_nego,
+          quality, is_published, lokasi)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
        RETURNING *`,
       [
         req.user!.id,
@@ -54,6 +72,13 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
         satuan,
         fotoUrl,
         status,
+        min_price ?? null,
+        max_price ?? null,
+        fixed_price ?? null,
+        min_weight_for_nego ?? null,
+        quality ?? null,
+        is_published ?? true,
+        lokasi ?? null,
       ]
     );
     res.status(201).json({ message: "Produk berhasil dibuat", product: result.rows[0] });
@@ -82,6 +107,7 @@ export const getProducts = async (req: Request, res: Response) => {
   const supportsRating = await hasRatingColumn();
   if (supportsRating) add(q.min_rating, (p) => `p.rating >= $${p}`);
   add(q.status, (p) => `p.status = $${p}`);
+  conditions.push('p.is_published = TRUE');
 
   const sorts: Record<string, string> = {
     newest: 'p.created_at DESC',
@@ -151,6 +177,14 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
   const bodyParsed = productSchema.partial().safeParse(req.body);
   if (!idParsed.success || !bodyParsed.success) {
     res.status(400).json({ error: "Input tidak valid" });
+    return;
+  }
+  if (
+    bodyParsed.data.min_price != null &&
+    bodyParsed.data.max_price != null &&
+    bodyParsed.data.max_price < bodyParsed.data.min_price
+  ) {
+    res.status(400).json({ error: "Harga maksimum harus >= harga minimum" });
     return;
   }
 

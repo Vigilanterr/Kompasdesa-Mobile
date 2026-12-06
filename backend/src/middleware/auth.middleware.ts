@@ -25,6 +25,23 @@ export const authMiddleware = (req: Request, res: Response, next: NextFunction) 
   }
 };
 
+
+export const optionalAuth = (req: Request, _res: Response, next: NextFunction) => {
+  const header = req.headers.authorization;
+  if (header?.startsWith("Bearer ")) {
+    try {
+      const decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET as string) as {
+        id: number;
+        email: string;
+        role: string;
+      };
+      (req as AuthRequest).user = decoded;
+    } catch {
+    }
+  }
+  next();
+};
+
 export const role = (...allowed: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     const user = (req as AuthRequest).user;
