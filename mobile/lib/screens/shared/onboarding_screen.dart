@@ -4,7 +4,7 @@ import 'package:lottie/lottie.dart';
 import '../../core/app_theme.dart';
 import '../../core/locale_controller.dart';
 import '../../l10n/app_localizations.dart';
-import '../auth/login_screen.dart';
+import '../auth/register_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -53,7 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _finish() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(builder: (_) => const RegisterScreen()),
     );
   }
 
@@ -156,16 +156,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     height: 38,
                     width: 38,
                   ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'KompasDesa',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.darkGreen,
-                    ),
-                  ),
-                  const Spacer(),
+                  // const SizedBox(width: 10),
+                  // const Text(
+                  //   'KompasDesa',
+                  //   style: TextStyle(
+                  //     fontSize: 18,
+                  //     fontWeight: FontWeight.w800,
+                  //     color: AppTheme.darkGreen,
+                  //   ),
+                  // ),
+                  // const Spacer(),
                   _languageSelector(),
                 ],
               ),
