@@ -8,6 +8,7 @@ import '../../../widgets/shared/notification_button.dart';
 import '../../../screens/shared/chat/chat_detail_screen.dart';
 import '../cart/cart_screen.dart';
 import '../farmer/farmer_store_screen.dart';
+import '../checkout/checkout_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final int id;
@@ -134,6 +135,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    resizeToAvoidBottomInset: true,
     appBar: AppBar(
       title: const Text('Detail komoditas'),
       actions: [
@@ -273,10 +275,40 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _addToCart,
-                icon: const Icon(Icons.shopping_cart_outlined),
-                label: const Text('Tambah ke keranjang'),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _addToCart,
+                      icon: const Icon(Icons.shopping_cart_outlined),
+                      label: const Text('Tambah ke keranjang'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.tonal(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CheckoutScreen(
+                            selectedItems: [
+                              {
+                                'id': product['id'],
+                                'nama_produk': product['nama_produk'],
+                                'harga': product['harga'],
+                                'satuan': product['satuan'],
+                                'farmer_id': product['farmer_id'],
+                                'jumlah': 1,
+                                'harga_efektif': product['harga'],
+                              }
+                            ],
+                          ),
+                        ),
+                      ),
+                      child: const Text('Beli sekarang'),
+                    ),
+                  ),
+                ],
               ),
               const Divider(height: 32),
               const Text(
