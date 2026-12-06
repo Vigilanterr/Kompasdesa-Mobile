@@ -21,7 +21,7 @@ export const getFarmerProfile = async (req: Request, res: Response) => {
     }
 
     const profile = await pool.query(
-      `SELECT bio, lokasi, village, farming_experience, farm_area,
+      `SELECT nama_toko, bio, lokasi, village, farming_experience, farm_area,
               farming_method, foto_cover, galeri, verified,
               created_at, updated_at
        FROM farmer_profiles WHERE user_id = $1`,
@@ -52,8 +52,9 @@ export const updateFarmerProfile = async (req: AuthRequest, res: Response) => {
   const {
     nama, nama_toko, no_hp, alamat,
     bio, deskripsi, lokasi, village, farming_experience, farm_area,
-    farming_method, foto_cover,
+    farming_method, foto_cover, galeri,
   } = req.body as any;
+  const galeriValue = Array.isArray(galeri) ? JSON.stringify(galeri.filter((v: unknown) => typeof v === 'string')) : null;
 
   // Mobile mengirim nama_toko/deskripsi; backend lama memakai nama/bio.
   const displayName = nama ?? nama_toko;
@@ -81,26 +82,28 @@ export const updateFarmerProfile = async (req: AuthRequest, res: Response) => {
     );
     if (existing.rows.length === 0) {
       await client.query(
-        `INSERT INTO farmer_profiles (user_id, bio, lokasi, village,
-                 farming_experience, farm_area, farming_method, foto_cover)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [id, bioValue ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
-          farm_area ?? null, farming_method ?? null, foto_cover ?? null],
+        `INSERT INTO farmer_profiles (user_id, nama_toko, bio, lokasi, village,
+                 farming_experience, farm_area, farming_method, foto_cover, galeri)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10::jsonb, '[]'::jsonb))`,
+        [id, nama_toko ?? null, bioValue ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
+          farm_area ?? null, farming_method ?? null, foto_cover ?? null, galeriValue],
       );
     } else {
       await client.query(
         `UPDATE farmer_profiles
-         SET bio = COALESCE($1, bio),
-             lokasi = COALESCE($2, lokasi),
-             village = COALESCE($3, village),
-             farming_experience = COALESCE($4, farming_experience),
-             farm_area = COALESCE($5, farm_area),
-             farming_method = COALESCE($6, farming_method),
-             foto_cover = COALESCE($7, foto_cover),
+         SET nama_toko = COALESCE($1, nama_toko),
+             bio = COALESCE($2, bio),
+             lokasi = COALESCE($3, lokasi),
+             village = COALESCE($4, village),
+             farming_experience = COALESCE($5, farming_experience),
+             farm_area = COALESCE($6, farm_area),
+             farming_method = COALESCE($7, farming_method),
+             foto_cover = COALESCE($8, foto_cover),
+             galeri = COALESCE($9::jsonb, galeri),
              updated_at = NOW()
-         WHERE user_id = $8`,
-        [bioValue ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
-          farm_area ?? null, farming_method ?? null, foto_cover ?? null, id],
+         WHERE user_id = $10`,
+        [nama_toko ?? null, bioValue ?? null, lokasi ?? null, village ?? null, farming_experience ?? null,
+          farm_area ?? null, farming_method ?? null, foto_cover ?? null, galeriValue, id],
       );
     }
 
@@ -121,9 +124,13 @@ export const listFarmerProducts = async (req: Request, res: Response) => {
     res.status(400).json({ error: 'farmer_id tidak valid' });
     return;
   }
+  const viewer = (req as AuthRequest).user;
+  const isOwner = viewer?.id === farmerId;
   try {
     const result = await pool.query(
-      `SELECT * FROM products WHERE farmer_id = $1 ORDER BY created_at DESC`,
+      isOwner
+        ? `SELECT * FROM products WHERE farmer_id = $1 ORDER BY created_at DESC`
+        : `SELECT * FROM products WHERE farmer_id = $1 AND is_published = TRUE ORDER BY created_at DESC`,
       [farmerId],
     );
     res.status(200).json({ products: result.rows });

@@ -11,10 +11,11 @@
  */
 import { Router } from 'express';
 import { authMiddleware, role } from '../middleware/auth.middleware';
-import { getDashboard } from '../controllers/dashboard.controller';
+import { getDashboard, getSalesChart } from '../controllers/dashboard.controller';
 
 const router = Router();
 
 router.get('/', authMiddleware, role('petani'), getDashboard);
+router.get('/sales-chart', authMiddleware, role('petani'), getSalesChart);
 
 export default router;
