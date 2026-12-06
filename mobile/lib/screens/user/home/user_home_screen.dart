@@ -5,9 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
-import '../../shared/chat/chats_screen.dart';
 import '../../shared/negotiation/negotiations_screen.dart';
-import '../cart/cart_screen.dart';
 import '../farmer/farmer_store_screen.dart';
 import '../farmer/farmers_screen.dart';
 import '../orders/user_orders_screen.dart';
@@ -88,6 +86,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
+      extendBody: true,
       body: FutureBuilder<Map<String, dynamic>>(
         future: _future,
         builder: (context, snapshot) {
@@ -104,8 +103,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               children: [
                 _greeting(l10n, data),
-                const SizedBox(height: 12),
-                _searchRow(l10n, data),
                 const SizedBox(height: 14),
                 _banner(l10n),
                 const SizedBox(height: 14),
@@ -189,88 +186,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _searchRow(AppLocalizations l10n, Map<String, dynamic> data) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: InkWell(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
-            borderRadius: AppTheme.radius,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: AppTheme.radius,
-                border: Border.all(color: AppTheme.border),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.search_outlined,
-                    color: AppTheme.textSecondary,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.home_searchHint,
-                      style: const TextStyle(color: AppTheme.textSecondary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        _iconButton(
-          l10n.nav_chat,
-          Icons.chat_bubble_outlined,
-          data['unreadChat'] as int,
-          () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ChatsScreen()),
-            );
-            if (mounted) _reload();
-          },
-        ),
-        const SizedBox(width: 8),
-        CartIconButton(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const CartScreen()),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _iconButton(
-    String tooltip,
-    IconData icon,
-    int badge,
-    VoidCallback onTap,
-  ) {
-    return Badge(
-      isLabelVisible: badge > 0,
-      label: Text(badge > 99 ? '99+' : '$badge'),
-      child: IconButton(
-        onPressed: onTap,
-        icon: Icon(icon),
-        tooltip: tooltip,
-        constraints: const BoxConstraints(),
-        padding: EdgeInsets.zero,
-        iconSize: 22,
       ),
     );
   }
