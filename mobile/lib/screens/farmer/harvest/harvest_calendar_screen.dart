@@ -4,6 +4,7 @@ import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import '../../../widgets/farmer/farmer_menu_button.dart';
 import '../../../widgets/shared/notification_button.dart';
 import 'harvest_detail_screen.dart';
 
@@ -74,6 +75,7 @@ class _HarvestCalendarScreenState extends State<HarvestCalendarScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      leading: const FarmerMenuButton(),
       title: const Text('Kalender panen'),
       actions: const [NotificationButton()],
     ),

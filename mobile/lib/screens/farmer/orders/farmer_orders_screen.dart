@@ -4,6 +4,7 @@ import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import '../../../widgets/farmer/farmer_menu_button.dart';
 import '../../../widgets/shared/notification_button.dart';
 import '../../shared/orders/order_detail_screen.dart';
 
@@ -20,6 +21,7 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      leading: const FarmerMenuButton(),
       title: const Text('Pesanan masuk'),
       actions: const [NotificationButton()],
     ),
@@ -118,14 +120,17 @@ class _FarmerOrdersScreenState extends State<FarmerOrdersScreen> {
                         trailing: StatusChip(
                           status: order['status']?.toString(),
                         ),
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => OrderDetailScreen(
-                              id: int.tryParse('${order['id']}') ?? 0,
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => OrderDetailScreen(
+                                id: int.tryParse('${order['id']}') ?? 0,
+                              ),
                             ),
-                          ),
-                        ),
+                          );
+                          _reload();
+                        },
                       ),
                     );
                   },

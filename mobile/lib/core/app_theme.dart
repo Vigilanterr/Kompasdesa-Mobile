@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   static const primary = Color(0xFF025246);
+  static const primaryDark = Color(0xFF013A32);
+  static const primarySoft = Color(0xFFF0F7F5);
+  static const primaryAvatar = Color(0xFFEAF4F1);
+  static const secondary = Color(0xFF06B6D4);
   static const darkGreen = Color(0xFF1B4332);
   static const gold = Color(0xFFD7BE44);
   static const background = Color(0xFFFFFFFF);
@@ -9,6 +13,7 @@ class AppTheme {
   static const textPrimary = Color(0xFF202722);
   static const textSecondary = Color(0xFF758078);
   static const border = Color(0xFFE6EBE7);
+  static const lowStockThreshold = 10;
 
   static const radius = BorderRadius.all(Radius.circular(14));
   static const cardRadius = BorderRadius.all(Radius.circular(16));

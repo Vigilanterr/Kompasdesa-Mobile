@@ -23,9 +23,16 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _stock = TextEditingController();
   final _photo = TextEditingController();
   final _weight = TextEditingController();
+  final _minPrice = TextEditingController();
+  final _maxPrice = TextEditingController();
+  final _fixedPrice = TextEditingController();
+  final _minWeight = TextEditingController();
+  final _location = TextEditingController();
   int? _categoryId;
   String _unit = 'kg';
   String _status = 'ready';
+  String? _quality;
+  bool _isPublished = true;
   List<dynamic> _categories = [];
   bool _loading = true;
   bool _saving = false;
@@ -51,6 +58,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _unit = product?['satuan']?.toString() ?? 'kg';
     _photo.text = product?['foto_produk']?.toString() ?? '';
     _weight.text = product?['berat_gram']?.toString() ?? '';
+    _minPrice.text = product?['min_price']?.toString() ?? '';
+    _maxPrice.text = product?['max_price']?.toString() ?? '';
+    _fixedPrice.text = product?['fixed_price']?.toString() ?? '';
+    _minWeight.text = product?['min_weight_for_nego']?.toString() ?? '';
+    _location.text = product?['lokasi']?.toString() ?? '';
+    _quality = product?['quality']?.toString();
+    _isPublished = product?['is_published'] != false;
     _categoryId = int.tryParse('${product?['category_id'] ?? ''}');
     _status = product?['status']?.toString() ?? 'ready';
     _loadCategories();
@@ -80,6 +94,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _stock.dispose();
     _photo.dispose();
     _weight.dispose();
+    _minPrice.dispose();
+    _maxPrice.dispose();
+    _fixedPrice.dispose();
+    _minWeight.dispose();
+    _location.dispose();
     super.dispose();
   }
 
@@ -116,6 +135,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'foto_produk': _photo.text.trim(),
       'status': _status,
       'category_id': _categoryId,
+      'is_published': _isPublished,
+      if (_quality != null && _quality!.isNotEmpty) 'quality': _quality,
+      if (_minPrice.text.trim().isNotEmpty)
+        'min_price': num.tryParse(_minPrice.text.replaceAll(',', '.')),
+      if (_maxPrice.text.trim().isNotEmpty)
+        'max_price': num.tryParse(_maxPrice.text.replaceAll(',', '.')),
+      if (_fixedPrice.text.trim().isNotEmpty)
+        'fixed_price': num.tryParse(_fixedPrice.text.replaceAll(',', '.')),
+      if (_minWeight.text.trim().isNotEmpty)
+        'min_weight_for_nego': num.tryParse(
+          _minWeight.text.replaceAll(',', '.'),
+        ),
+      if (_location.text.trim().isNotEmpty) 'lokasi': _location.text.trim(),
     };
     try {
       if (widget.id != null) {
@@ -222,10 +254,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   controller: _name,
                   decoration: const InputDecoration(labelText: 'Nama produk'),
                   validator: (value) {
-                    if (value == null || value.trim().isEmpty)
+                    if (value == null || value.trim().isEmpty) {
                       return 'Nama wajib diisi';
-                    if (value.trim().length > 150)
+                    }
+                    if (value.trim().length > 150) {
                       return 'Maksimal 150 karakter';
+                    }
                     return null;
                   },
                 ),
@@ -255,8 +289,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                           final number = num.tryParse(
                             value?.replaceAll(',', '.') ?? '',
                           );
-                          if (number == null || number <= 0)
+                          if (number == null || number <= 0) {
                             return 'Harga harus > 0';
+                          }
                           return null;
                         },
                       ),
@@ -269,8 +304,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         decoration: const InputDecoration(labelText: 'Stok'),
                         validator: (value) {
                           final number = int.tryParse(value ?? '');
-                          if (number == null || number < 0)
+                          if (number == null || number < 0) {
                             return 'Stok tidak valid';
+                          }
                           return null;
                         },
                       ),
@@ -284,6 +320,134 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Berat per satuan (gram)',
                     helperText: 'Dipakai untuk menghitung ongkir ekspedisi',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String?>(
+                  initialValue: _quality,
+                  decoration: const InputDecoration(
+                    labelText: 'Kualitas (opsional)',
+                  ),
+                  items: const [
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Tidak ditentukan'),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Premium',
+                      child: Text('Premium'),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Grade A',
+                      child: Text('Grade A'),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Grade B',
+                      child: Text('Grade B'),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Standar',
+                      child: Text('Standar'),
+                    ),
+                    DropdownMenuItem<String?>(
+                      value: 'Organik',
+                      child: Text('Organik'),
+                    ),
+                  ],
+                  onChanged: (value) => setState(() => _quality = value),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _minPrice,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Harga min. nego',
+                          prefixText: 'Rp ',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _maxPrice,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Harga maks. nego',
+                          prefixText: 'Rp ',
+                        ),
+                        validator: (value) {
+                          final max = num.tryParse(
+                            value?.replaceAll(',', '.') ?? '',
+                          );
+                          final min = num.tryParse(
+                            _minPrice.text.replaceAll(',', '.'),
+                          );
+                          if (max != null && min != null && max < min) {
+                            return 'Maks. harus >= min.';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _fixedPrice,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Harga tetap (opsional)',
+                          prefixText: 'Rp ',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _minWeight,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Min. berat nego',
+                          suffixText: 'gram',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _location,
+                  decoration: const InputDecoration(
+                    labelText: 'Lokasi komoditas (opsional)',
+                    helperText: 'Kosongkan untuk memakai lokasi toko',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _isPublished,
+                  onChanged: (value) => setState(() => _isPublished = value),
+                  title: const Text(
+                    'Tampilkan di marketplace',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    'Jika dimatikan, komoditas hanya terlihat oleh Anda.',
+                    style: TextStyle(fontSize: 11),
                   ),
                 ),
                 const SizedBox(height: 14),

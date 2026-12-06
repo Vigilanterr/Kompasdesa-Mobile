@@ -358,7 +358,6 @@ class Api {
       await _request(
         'GET',
         '/farmers/products',
-        auth: false,
         query: {'farmer_id': '$id'},
       ),
     )['products'],
@@ -659,4 +658,109 @@ class Api {
 
   static Future<dynamic> markAllNotificationsRead() =>
       _request('PATCH', '/notifications/read-all');
+
+  // FARMER FEATURES
+  static Future<Map<String, dynamic>> farmerAnalytics({int months = 6}) async =>
+      _map(
+        _map(
+          await _request(
+            'GET',
+            '/farmers/analytics',
+            query: {'months': '$months'},
+          ),
+        )['analytics'],
+      );
+
+  static Future<List<dynamic>> farmerSales({
+    String? status,
+    String? search,
+    String? from,
+    String? to,
+  }) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/farmers/sales',
+        query: {
+          if (status != null && status.isNotEmpty) 'status': status,
+          if (search != null && search.isNotEmpty) 'search': search,
+          if (from != null && from.isNotEmpty) 'from': from,
+          if (to != null && to.isNotEmpty) 'to': to,
+        },
+      ),
+    )['sales'],
+  );
+
+  static Future<List<dynamic>> farmerBuyers({String? search}) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/farmers/buyers',
+        query: {if (search != null && search.isNotEmpty) 'search': search},
+      ),
+    )['buyers'],
+  );
+
+  static Future<List<dynamic>> farmerPriceCommodities() async => _list(
+    _map(
+      await _request('GET', '/farmers/price-history'),
+    )['commodities'],
+  );
+
+  static Future<Map<String, dynamic>> farmerPriceHistory(int productId) async {
+    final data = _map(
+      await _request('GET', '/farmers/price-history/$productId'),
+    );
+    return {'product': _map(data['product']), 'history': _list(data['history'])};
+  }
+
+  static Future<Map<String, dynamic>> farmerAchievements() async {
+    final data = _map(await _request('GET', '/farmers/achievements'));
+    return {
+      'achievements': _list(data['achievements']),
+      'summary': _map(data['summary']),
+    };
+  }
+
+  static Future<Map<String, dynamic>?> farmerSalesTarget() async {
+    final data = _map(await _request('GET', '/farmers/sales-target'));
+    final target = data['target'];
+    return target is Map ? Map<String, dynamic>.from(target) : null;
+  }
+
+  static Future<Map<String, dynamic>> saveSalesTarget({
+    required num amount,
+    required String periode,
+  }) async => _map(
+    await _request(
+      'PUT',
+      '/farmers/sales-target',
+      body: {'target_amount': amount, 'periode': periode},
+    ),
+  );
+
+  static Future<List<dynamic>> farmerNotes({
+    String? search,
+    String? tipe,
+  }) async => _list(
+    _map(
+      await _request(
+        'GET',
+        '/farmers/notes',
+        query: {
+          if (search != null && search.isNotEmpty) 'search': search,
+          if (tipe != null && tipe.isNotEmpty) 'tipe': tipe,
+        },
+      ),
+    )['notes'],
+  );
+
+  static Future<dynamic> createFarmerNote(Map<String, dynamic> body) =>
+      _request('POST', '/farmers/notes', body: body);
+
+  static Future<dynamic> updateFarmerNote(int id, Map<String, dynamic> body) =>
+      _request('PUT', '/farmers/notes/$id', body: body);
+
+  static Future<dynamic> deleteFarmerNote(int id) =>
+      _request('DELETE', '/farmers/notes/$id');
 }

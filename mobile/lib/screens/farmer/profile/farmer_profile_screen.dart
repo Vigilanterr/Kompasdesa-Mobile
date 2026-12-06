@@ -6,6 +6,7 @@ import '../../../core/locale_controller.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
+import '../../../widgets/farmer/farmer_menu_button.dart';
 import '../../../widgets/shared/notification_button.dart';
 import '../../shared/chat/chats_screen.dart';
 import '../../shared/notifications_screen.dart';
@@ -182,6 +183,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
+      leading: const FarmerMenuButton(),
         title: Text(l10n.farmer_storeProfile),
         actions: const [NotificationButton()],
       ),

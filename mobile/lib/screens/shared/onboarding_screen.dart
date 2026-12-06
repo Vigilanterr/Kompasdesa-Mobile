@@ -23,18 +23,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _OnboardingPage(
         title: l10n.onboarding_title1,
         description: l10n.onboarding_desc1,
+        lottieAsset: 'assets/animations/Delivered.json',
         icon: Icons.agriculture_outlined,
         accent: AppTheme.primary,
       ),
       _OnboardingPage(
         title: l10n.onboarding_title2,
         description: l10n.onboarding_desc2,
+        lottieAsset: 'assets/animations/Business.json',
         icon: Icons.handshake_outlined,
         accent: AppTheme.gold,
       ),
       _OnboardingPage(
         title: l10n.onboarding_title3,
         description: l10n.onboarding_desc3,
+        lottieAsset: 'assets/animations/OnBoardingAnimation.json',
         icon: Icons.storefront_outlined,
         accent: AppTheme.darkGreen,
       ),
@@ -242,12 +245,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 class _OnboardingPage {
   final String title;
   final String description;
+  final String lottieAsset;
   final IconData icon;
   final Color accent;
 
   const _OnboardingPage({
     required this.title,
     required this.description,
+    required this.lottieAsset,
     required this.icon,
     required this.accent,
   });
@@ -267,7 +272,7 @@ class _PageContent extends StatelessWidget {
           SizedBox(
             height: 220,
             child: Lottie.asset(
-              'assets/animations/OnBoardingAnimation.json',
+              page.lottieAsset,
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) =>
                   Icon(page.icon, size: 120, color: page.accent),
