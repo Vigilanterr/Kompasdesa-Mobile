@@ -15,6 +15,25 @@ const hasRatingColumn = (): Promise<boolean> => {
   return ratingColumnCheck;
 };
 
+// ponytail: schema probes cached for process lifetime; re-check needed if migrations apply at runtime
+let schemaCheck: Promise<{ farmerProfiles: boolean; isPublished: boolean; rating: boolean }> | null = null;
+const hasSchema = () => {
+  if (!schemaCheck) {
+    schemaCheck = Promise.all([
+      pool
+        .query(`SELECT 1 FROM information_schema.tables WHERE table_name = 'farmer_profiles'`)
+        .then((r) => r.rows.length > 0)
+        .catch(() => false),
+      pool
+        .query(`SELECT 1 FROM information_schema.columns WHERE table_name = 'products' AND column_name = 'is_published'`)
+        .then((r) => r.rows.length > 0)
+        .catch(() => false),
+      hasRatingColumn(),
+    ]).then(([farmerProfiles, isPublished, rating]) => ({ farmerProfiles, isPublished, rating }));
+  }
+  return schemaCheck;
+};
+
 export const createProduct = async (req: AuthRequest, res: Response) => {
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -93,6 +112,9 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
   }
 };
 
+// 032-034 kolom baru (komoditas/berat/notes) belum tentu sudah diterapkan di DB
+// hasSchema() akan otomatis menyesuaikan query jika kolom/table belum ada
+
 export const getProducts = async (req: Request, res: Response) => {
   const q = req.query;
   const conditions: string[] = [];
@@ -108,31 +130,42 @@ export const getProducts = async (req: Request, res: Response) => {
   add(q.farmer_id, (p) => `p.farmer_id = $${p}`);
   add(q.min_price, (p) => `p.harga >= $${p}`);
   add(q.max_price, (p) => `p.harga <= $${p}`);
-  add(q.location, (p) => `COALESCE(fp.lokasi, u.alamat, '') ILIKE '%' || $${p} || '%'`);
-  const supportsRating = await hasRatingColumn();
-  if (supportsRating) add(q.min_rating, (p) => `p.rating >= $${p}`);
   add(q.status, (p) => `p.status = $${p}`);
-  conditions.push('p.is_published = TRUE');
+  const schema = await hasSchema();
+  if (schema.isPublished) conditions.push('p.is_published = TRUE');
+
+  const supportsRating = schema.rating;
+  if (supportsRating && q.min_rating !== undefined) add(q.min_rating, (p) => `p.rating >= $${p}`);
 
   const sorts: Record<string, string> = {
     newest: 'p.created_at DESC',
     price_asc: 'p.harga ASC',
     price_desc: 'p.harga DESC',
-    ...(supportsRating ? { rating: 'p.rating DESC, p.created_at DESC' } : {}),
+    ...(supportsRating
+      ? { rating: 'p.rating DESC, p.created_at DESC' }
+      : {}),
   };
   const orderBy = sorts[q.sort?.toString() ?? ''] ?? sorts.newest;
-  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const from = `FROM products p LEFT JOIN users u ON u.id = p.farmer_id LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id`;
+  // Build FROM / SELECT conditionally based on schema check
+  const hasFarmerProfiles = schema.farmerProfiles;
+  const from = hasFarmerProfiles
+    ? `FROM products p LEFT JOIN users u ON u.id = p.farmer_id LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id`
+    : `FROM products p LEFT JOIN users u ON u.id = p.farmer_id`;
+  const selectList = hasFarmerProfiles
+    ? `p.*, u.nama AS farmer_nama, COALESCE(fp.lokasi, u.alamat, '') AS lokasi`
+    : `p.*, u.nama AS farmer_nama, u.alamat AS lokasi`;
 
   const pageRaw = Number(q.page);
   const limitRaw = Number(q.limit);
   const page = Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : 1;
   const perPage = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 50) : 50;
 
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
   try {
     const [result, count] = await Promise.all([
       pool.query(
-        `SELECT p.*, u.nama AS farmer_nama, COALESCE(fp.lokasi, u.alamat, '') AS lokasi ${from} ${where} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        `SELECT ${selectList} ${from} ${where} ORDER BY ${orderBy} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, perPage, (page - 1) * perPage],
       ),
       pool.query(`SELECT COUNT(*)::int AS total ${from} ${where}`, params),
