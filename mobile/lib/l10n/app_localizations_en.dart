@@ -94,6 +94,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nav_profile => 'Profile';
 
   @override
+  String get home_greeting => 'Hello';
+
+  @override
+  String get home_subtitle => 'Discover the latest harvests from farmers';
+
+  @override
+  String get home_searchHint => 'Search vegetables, fruit, or harvests...';
+
+  @override
+  String get home_bannerTitle => 'Fresh Harvest, Straight from Farmers.';
+
+  @override
+  String get home_bannerDesc =>
+      'Quality produce with transparent pricing. Contact farmers and negotiate what you need.';
+
+  @override
+  String get home_quickAccess => 'Quick access';
+
+  @override
+  String get home_quickExplore => 'Explore Products';
+
+  @override
+  String get home_quickFarmer => 'Find Farmers';
+
+  @override
+  String get home_quickOrders => 'Orders';
+
+  @override
+  String get home_quickNegotiation => 'Negotiation';
+
+  @override
+  String get home_latestHarvest => 'Latest Harvest';
+
+  @override
+  String get home_recommended => 'Product Recommendations';
+
+  @override
+  String get home_category => 'Categories';
+
+  @override
+  String get home_farmers => 'Featured Farmers';
+
+  @override
+  String get home_viewAll => 'See all';
+
+  @override
   String get nav_products => 'Products';
 
   @override
@@ -560,6 +606,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile_title => 'Profile';
 
   @override
+  String get profile_edit => 'Edit';
+
+  @override
+  String get profile_editTitle => 'Edit profile';
+
+  @override
+  String get profile_orderSummary => 'My Orders';
+
+  @override
+  String get profile_viewAll => 'See all';
+
+  @override
+  String get profile_allOrders => 'All orders';
+
+  @override
+  String get profile_dataDiri => 'Personal data';
+
+  @override
+  String get profile_mainAddress => 'Main address';
+
+  @override
+  String get profile_language => 'App language';
+
+  @override
+  String get profile_notifications => 'Notifications';
+
+  @override
+  String get profile_noAddress => 'Not set';
+
+  @override
   String get profile_save => 'Save profile';
 
   @override
@@ -600,6 +676,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get farmer_storeProfile => 'Store profile';
+
+  @override
+  String get farmer_verified => 'Verified';
+
+  @override
+  String get farmer_totalProducts => 'Total products';
+
+  @override
+  String get farmer_availableProducts => 'Available';
+
+  @override
+  String get farmer_ordersIn => 'Orders received';
+
+  @override
+  String get farmer_activity => 'Farmer activity';
+
+  @override
+  String get farmer_pickupAddress => 'Pickup address';
+
+  @override
+  String get farmer_savePickup => 'Save pickup address';
+
+  @override
+  String get farmer_pickupSaved => 'Pickup address saved';
+
+  @override
+  String get farmer_pickupRequired =>
+      'Address, city, and delivery city ID are required';
 
   @override
   String get farmer_storeName => 'Store name';
