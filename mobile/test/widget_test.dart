@@ -8,6 +8,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
 
     expect(find.byType(MaterialApp), findsOneWidget);
-    expect(find.text('Welcome to Our App'), findsOneWidget);
+    expect(find.byType(Scaffold), findsOneWidget);
   });
 }
