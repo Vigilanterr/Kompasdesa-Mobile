@@ -189,7 +189,7 @@ class Api {
 
   // USER / PROFILE
   static Future<Map<String, dynamic>> profile() =>
-      _request('GET', '/users/profile').then(_map);
+      _request('GET', '/users/profile').then((r) => _map(_map(r)['user']));
 
   static Future<dynamic> updateProfile(Map<String, dynamic> data) =>
       _request('PUT', '/users/profile', body: data);
@@ -562,7 +562,9 @@ class Api {
       _map(await _request('GET', '/shipping/status'));
 
   static Future<List<dynamic>> shippingCities(String query) async {
-    final data = _map(await _request('GET', '/shipping/cities', query: {'q': query}));
+    final data = _map(
+      await _request('GET', '/shipping/cities', query: {'q': query}),
+    );
     return _list(data['cities']);
   }
 
@@ -587,7 +589,6 @@ class Api {
 
   static Future<dynamic> savePickupAddress(Map<String, dynamic> body) =>
       _request('PUT', '/shipping/pickup-address', body: body);
-
 
   static Future<Map<String, dynamic>> farmerDashboard() async =>
       _map(_map(await _request('GET', '/dashboard'))['dashboard']);
