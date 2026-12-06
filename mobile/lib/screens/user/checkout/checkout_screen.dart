@@ -281,26 +281,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   }),
                 ),
               ),
-            ..._cities.take(5).map(
-              (raw) => ListTile(
-                dense: true,
-                title: Text('${raw['name']}, ${raw['province']}'),
-                onTap: () async {
-                  FocusScope.of(context).unfocus();
-                  setState(() {
-                    _city = Map<String, dynamic>.from(raw as Map);
-                    _cities = [];
-                  });
-                  await _loadQuote();
-                },
-              ),
-            ),
+            ..._cities
+                .take(5)
+                .map(
+                  (raw) => ListTile(
+                    dense: true,
+                    title: Text('${raw['name']}, ${raw['province']}'),
+                    onTap: () async {
+                      FocusScope.of(context).unfocus();
+                      setState(() {
+                        _city = Map<String, dynamic>.from(raw as Map);
+                        _cities = [];
+                      });
+                      await _loadQuote();
+                    },
+                  ),
+                ),
             if (_city != null && _loadingQuote)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 10),
-                child: Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
               ),
             if (_city != null && !_loadingQuote && _quoteGroups.isEmpty)
               Padding(
@@ -318,7 +318,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ..._items.map(
             (item) => Card(
               child: ListTile(
-                title: Text('${item['nama_produk'] ?? l10n.checkout_productFallback}'),
+                title: Text(
+                  '${item['nama_produk'] ?? l10n.checkout_productFallback}',
+                ),
                 subtitle: Text(
                   '${rupiah(item['harga_efektif'])} × ${item['jumlah']} ${item['satuan'] ?? ''}',
                 ),
@@ -365,9 +367,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(height: 8),
           Text(
             l10n.checkout_feeNote,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppTheme.textSecondary,
-            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -379,7 +380,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.payment_outlined),
-            label: Text(_saving ? l10n.common_processing : l10n.checkout_createAndPay),
+            label: Text(
+              _saving ? l10n.common_processing : l10n.checkout_createAndPay,
+            ),
           ),
         ],
       ),
@@ -401,7 +404,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         title: Text(title),
         subtitle: Text(subtitle),
         trailing: trailing == null
-            ? Radio<bool>(value: false, groupValue: selected, onChanged: enabled ? (_) => onChanged() : null)
+            ? Radio<bool>(
+                value: false,
+                groupValue: selected,
+                onChanged: enabled ? (_) => onChanged() : null,
+              )
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -453,7 +460,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         onChanged: (index) {
           if (index == null) return;
           setState(() {
-            _chosen[farmerId] = Map<String, dynamic>.from(options[index] as Map);
+            _chosen[farmerId] = Map<String, dynamic>.from(
+              options[index] as Map,
+            );
           });
         },
       ),

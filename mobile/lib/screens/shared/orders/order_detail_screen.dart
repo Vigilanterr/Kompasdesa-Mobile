@@ -6,7 +6,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 
-
 class _ReviewInput {
   final int rating;
   final String comment;
@@ -201,11 +200,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Column(
                         children: [
                           if (order['subtotal_produk'] != null)
-                            _amountRow(AppLocalizations.of(context).checkout_subtotal, rupiah(order['subtotal_produk'])),
+                            _amountRow(
+                              AppLocalizations.of(context).checkout_subtotal,
+                              rupiah(order['subtotal_produk']),
+                            ),
                           if (order['service_fee_amount'] != null)
-                            _amountRow(AppLocalizations.of(context).checkout_serviceFee, rupiah(order['service_fee_amount'])),
+                            _amountRow(
+                              AppLocalizations.of(context).checkout_serviceFee,
+                              rupiah(order['service_fee_amount']),
+                            ),
                           if (order['shipping_cost'] != null)
-                            _amountRow(AppLocalizations.of(context).checkout_shippingCost, rupiah(order['shipping_cost'])),
+                            _amountRow(
+                              AppLocalizations.of(context)
+                                  .checkout_shippingCost,
+                              rupiah(order['shipping_cost']),
+                            ),
                           const SizedBox(height: 4),
                           _amountRow(
                             AppLocalizations.of(context).checkout_totalPayment,
@@ -323,7 +332,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     padding: const EdgeInsets.symmetric(vertical: 2),
     child: Row(
       children: [
-        Expanded(child: Text(label, style: TextStyle(fontSize: 13, fontWeight: bold ? FontWeight.w700 : FontWeight.w400))),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
+            ),
+          ),
+        ),
         Text(
           value,
           style: TextStyle(

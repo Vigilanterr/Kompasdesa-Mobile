@@ -82,7 +82,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
       final orderStatus = res['order_status']?.toString();
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
-      if (status == 'paid' || orderStatus == 'confirmed' || orderStatus == 'processing' || orderStatus == 'shipped' || orderStatus == 'completed') {
+      if (status == 'paid' ||
+          orderStatus == 'confirmed' ||
+          orderStatus == 'processing' ||
+          orderStatus == 'shipped' ||
+          orderStatus == 'completed') {
         setState(() {
           _statusMessage = l10n.payment_success;
           _statusColor = const Color(0xFF1B7F5A);
@@ -131,7 +135,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context, _statusColor == const Color(0xFF1B7F5A) ? 'paid' : null),
+          onPressed: () => Navigator.pop(
+            context,
+            _statusColor == const Color(0xFF1B7F5A) ? 'paid' : null,
+          ),
         ),
         title: Text(l10n.payment_title),
       ),
@@ -149,7 +156,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
               children: [
                 Row(
                   children: [
-                    Image.asset('assets/images/logo_warna.png', height: 28, width: 28),
+                    Image.asset(
+                      'assets/images/logo_warna.png',
+                      height: 28,
+                      width: 28,
+                    ),
                     const SizedBox(width: 8),
                     const Text(
                       'KompasDesa',
@@ -161,7 +172,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                     const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.primary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(20),
@@ -178,18 +192,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                _infoRow(l10n.payment_orderNumber, widget.orderLabel ?? '#${widget.orderId}'),
+                _infoRow(
+                  l10n.payment_orderNumber,
+                  widget.orderLabel ?? '#${widget.orderId}',
+                ),
                 const SizedBox(height: 4),
                 _infoRow(l10n.payment_total, rupiah(widget.total), bold: true),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(Icons.verified_user_outlined, size: 14, color: AppTheme.textSecondary),
+                    const Icon(
+                      Icons.verified_user_outlined,
+                      size: 14,
+                      color: AppTheme.textSecondary,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         l10n.payment_poweredBy,
-                        style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -198,9 +222,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(height: 10),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
-                      color: (_statusColor ?? AppTheme.primary).withValues(alpha: 0.08),
+                      color: (_statusColor ?? AppTheme.primary).withValues(
+                        alpha: 0.08,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -226,7 +255,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.cloud_off_outlined, size: 42, color: AppTheme.textSecondary),
+                          const Icon(
+                            Icons.cloud_off_outlined,
+                            size: 42,
+                            color: AppTheme.textSecondary,
+                          ),
                           const SizedBox(height: 12),
                           Text(
                             l10n.payment_loadError,
@@ -236,7 +269,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           Text(
                             _error!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppTheme.textSecondary,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           FilledButton(
@@ -245,7 +281,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                 _error = null;
                                 _loading = true;
                               });
-                              _controller.loadRequest(Uri.parse(widget.redirectUrl));
+                              _controller.loadRequest(
+                                Uri.parse(widget.redirectUrl),
+                              );
                             },
                             child: Text(l10n.payment_retry),
                           ),
@@ -278,10 +316,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       ? const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : const Icon(Icons.refresh),
-                  label: Text(_checking ? l10n.common_processing : l10n.payment_checkStatus),
+                  label: Text(
+                    _checking
+                        ? l10n.common_processing
+                        : l10n.payment_checkStatus,
+                  ),
                 ),
               ),
             ),
@@ -294,7 +339,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget _infoRow(String label, String value, {bool bold = false}) => Row(
     children: [
       Expanded(
-        child: Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+        ),
       ),
       Text(
         value,
