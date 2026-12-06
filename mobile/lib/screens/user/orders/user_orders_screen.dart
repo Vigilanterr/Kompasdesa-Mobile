@@ -9,14 +9,15 @@ import '../../../widgets/shared/notification_button.dart';
 import '../../shared/orders/order_detail_screen.dart';
 
 class UserOrdersScreen extends StatefulWidget {
-  const UserOrdersScreen({super.key});
+  final String initialFilter;
+  const UserOrdersScreen({super.key, this.initialFilter = 'all'});
   @override
   State<UserOrdersScreen> createState() => _UserOrdersScreenState();
 }
 
 class _UserOrdersScreenState extends State<UserOrdersScreen> {
   late Future<Map<String, dynamic>> _future = _load();
-  String _filter = 'all';
+  late String _filter = widget.initialFilter;
 
   Future<Map<String, dynamic>> _load() async {
     final orders = await Api.orders();
@@ -94,7 +95,7 @@ class _UserOrdersScreenState extends State<UserOrdersScreen> {
                 return ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final order = Map<String, dynamic>.from(filtered[index]);
                     return Card(
