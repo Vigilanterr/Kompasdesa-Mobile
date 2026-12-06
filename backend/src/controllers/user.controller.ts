@@ -26,9 +26,10 @@ export const getFarmers = async (req: Request, res: Response) => {
 
 export const getProfile = async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.id;
     const result = await pool.query(
       'SELECT id, nama, email, no_hp, alamat, role, profile_image, created_at FROM users WHERE id = $1',
-      [req.user!.id]
+      [userId]
     );
 
     if (result.rows.length === 0) {
@@ -37,9 +38,9 @@ export const getProfile = async (req: AuthRequest, res: Response) => {
     }
 
     res.status(200).json({ user: result.rows[0] });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Terjadi kesalahan pada server' });
+  } catch (error: any) {
+    console.error('Error fetching profile:', error?.message ?? error);
+    res.status(500).json({ error: 'Terjadi kesalahan saat mengambil profil' });
   }
 };
 
@@ -106,8 +107,8 @@ export const uploadProfilePhoto = async (req: AuthRequest, res: Response) => {
       user: result.rows[0],
       imageUrl: imageUrl,
     });
-  } catch (error) {
-    console.error(error);
+  } catch (error: any) {
+    console.error('Error uploading profile photo:', error?.message ?? error);
     const message = (error as any)?.message ?? 'Gagal mengupload foto ke Cloudinary';
     res.status(502).json({ error: 'Cloudinary: ' + message });
   }

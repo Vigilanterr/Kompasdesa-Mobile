@@ -188,11 +188,22 @@ class Api {
   ).then(_map);
 
   // USER / PROFILE
-  static Future<Map<String, dynamic>> profile() =>
-      _request('GET', '/users/profile').then((r) => _map(_map(r)['user']));
+  static Future<Map<String, dynamic>> profile() async {
+    final raw = await _request('GET', '/users/profile');
+    final mapped = _map(raw);
+    final user = mapped['user'];
+    if (user == null) {
+      throw const ApiException('User not found in response');
+    }
+    return _map(user);
+  }
 
-  static Future<dynamic> updateProfile(Map<String, dynamic> data) =>
-      _request('PUT', '/users/profile', body: data);
+  static Future<Map<String, dynamic>> updateProfile(
+    Map<String, dynamic> data,
+  ) async {
+    final raw = await _request('PUT', '/users/profile', body: data);
+    return _map(raw);
+  }
 
   // ponytail: upload langsung ke preset unsigned Cloudinary, add when backend env bisa di-set di Vercel.
   static const _cloudName = 'jtrzdjst';

@@ -82,9 +82,14 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
       ]
     );
     res.status(201).json({ message: "Produk berhasil dibuat", product: result.rows[0] });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Terjadi kesalahan pada server" });
+  } catch (error: any) {
+    console.error('Error creating product:', error?.message ?? error);
+    if (error?.code === '23503') {
+      // foreign_key_violation — category_id not found
+      res.status(400).json({ error: 'Kategori tidak ditemukan' });
+      return;
+    }
+    res.status(500).json({ error: "Terjadi kesalahan pada server saat menyimpan produk" });
   }
 };
 
@@ -231,7 +236,8 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
       }
     }
 
-    if (fields.includes('stok')) {
+    // Only auto-deduce status from stock if status is NOT explicitly being updated
+    if (fields.includes('stok') && !fields.includes('status')) {
       const newStok = Number(bodyParsed.data.stok);
       setClauses.push(`status = CASE WHEN $${values.length + 1} > 0 THEN 'ready' ELSE 'sold_out' END`);
       values.push(newStok);
@@ -242,9 +248,9 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
       values
     );
     res.status(200).json({ message: "Produk berhasil diupdate", product: result.rows[0] });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Terjadi kesalahan pada server" });
+  } catch (error: any) {
+    console.error('Error updating product:', error?.message ?? error);
+    res.status(500).json({ error: "Terjadi kesalahan pada server saat memperbarui produk" });
   }
 };
 
@@ -257,8 +263,8 @@ export const uploadProductPhoto = async (req: AuthRequest, res: Response) => {
   try {
     const imageUrl = await uploadImage(image, 'kompasdesa/products');
     res.status(200).json({ message: 'Foto produk berhasil diupload', imageUrl });
-  } catch (error) {
-    console.error(error);
+  } catch (error: any) {
+    console.error('Error uploading product photo:', error?.message ?? error);
     const message = (error as any)?.message ?? 'Gagal mengupload foto ke Cloudinary';
     res.status(502).json({ error: 'Cloudinary: ' + message });
   }
@@ -284,8 +290,8 @@ export const deleteProduct = async (req: AuthRequest, res: Response) => {
 
     await pool.query("DELETE FROM products WHERE id = $1", [parsed.data.id]);
     res.status(200).json({ message: "Produk berhasil dihapus" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Terjadi kesalahan pada server" });
+  } catch (error: any) {
+    console.error('Error deleting product:', error?.message ?? error);
+    res.status(500).json({ error: "Terjadi kesalahan pada server saat menghapus produk" });
   }
 };
