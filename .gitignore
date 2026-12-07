@@ -15,3 +15,6 @@ KompasDesa_QA_Blackbox_Testing.xlsx
 backend/server.log
 
 AGENTS.md
+
+# Gradle/Kotlin local build state
+mobile/android/.kotlin/

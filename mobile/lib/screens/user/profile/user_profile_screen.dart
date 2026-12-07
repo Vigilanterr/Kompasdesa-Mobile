@@ -1,3 +1,4 @@
+import 'package:clerk_flutter/clerk_flutter.dart' as clerk;
 import 'package:flutter/material.dart';
 
 import '../../../core/app_helpers.dart';
@@ -175,7 +176,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       danger: true,
     );
     if (!confirmed) return;
-    await Api.logout();
+    await Api.clearLocalSession();
+    try {
+      if (const String.fromEnvironment('CLERK_PUBLISHABLE_KEY').isNotEmpty) {
+        await clerk.ClerkAuth.of(context).signOut();
+      }
+    } catch (_) {}
     if (!mounted) return;
     Navigator.pushReplacement(
       context,

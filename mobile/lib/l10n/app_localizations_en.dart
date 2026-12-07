@@ -328,14 +328,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get auth_roleBuyerDesc =>
-      'Find farm produce directly from farmers, compare commodities, and place orders more easily.';
+      'I want to search and buy agricultural produce directly from farmers.';
 
   @override
   String get auth_roleFarmerTitle => 'Register as Farmer';
 
   @override
   String get auth_roleFarmerDesc =>
-      'Market your harvests, manage products and stock, and connect directly with buyers.';
+      'I want to offer agricultural produce and sell commodities to buyers.';
 
   @override
   String get auth_passwordMinHint => 'Minimum 8 characters';
@@ -369,6 +369,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get auth_roleUnknown =>
       'Unrecognized account role. Contact an administrator.';
+
+  @override
+  String get auth_googleWelcomeTitle => 'Welcome to KompasDesa!';
+
+  @override
+  String get auth_googleWelcomeSubtitle =>
+      'Before continuing, choose how you want to use KompasDesa.';
+
+  @override
+  String get auth_roleFarmer => 'Farmer';
+
+  @override
+  String get auth_roleBuyer => 'Buyer';
+
+  @override
+  String get auth_nameMinChars => 'Name at least 3 characters';
+
+  @override
+  String get auth_continue => 'Continue';
 
   @override
   String get cart_title => 'Cart';
@@ -947,4 +966,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notif_emptySubtitle =>
       'Order, message, and offer notifications will appear here.';
+
+  @override
+  String get auth_continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get auth_orContinue => 'Or continue with';
+
+  @override
+  String get google_notConfigured =>
+      'Google Sign-In is not configured. Set GOOGLE_SERVER_CLIENT_ID at build time.';
+
+  @override
+  String get google_cancelled => 'Google sign-in was cancelled.';
+
+  @override
+  String get google_tokenMissing => 'Google token was not received. Try again.';
+
+  @override
+  String get google_clerkError => 'Google authentication failed. Try again.';
+
+  @override
+  String get google_noSession => 'Clerk session is not active. Try again.';
 }

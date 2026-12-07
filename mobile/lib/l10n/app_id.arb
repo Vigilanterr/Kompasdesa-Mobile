@@ -2,7 +2,6 @@
   "@@locale": "id",
   "appName": "KompasDesa",
   "tagline": "Hasil petani, langsung ke pembeli",
-
   "common_continue": "Lanjut",
   "common_skip": "Lewati",
   "common_startNow": "Mulai Sekarang",
@@ -24,13 +23,11 @@
   "common_success": "Berhasil",
   "common_error": "Terjadi kesalahan",
   "common_back": "Kembali",
-
   "nav_home": "Beranda",
   "nav_explore": "Jelajahi",
   "nav_chat": "Chat",
   "nav_orders": "Pesanan",
   "nav_profile": "Profil",
-
   "home_greeting": "Halo",
   "home_subtitle": "Temukan hasil panen terbaru dari petani",
   "home_searchHint": "Cari sayur, buah, atau hasil panen...",
@@ -49,7 +46,6 @@
   "nav_products": "Produk",
   "nav_dashboard": "Dasbor",
   "nav_harvest": "Panen",
-
   "onboarding_title1": "Dari Petani,\nLangsung ke Anda",
   "onboarding_desc1": "Temukan hasil panen segar langsung dari petani lokal tanpa rantai distribusi yang panjang.",
   "onboarding_title2": "Harga Adil,\nKualitas Terjaga",
@@ -58,7 +54,6 @@
   "onboarding_desc3": "Terhubung dengan petani dan pembeli terpercaya, lengkap dengan ulasan dan riwayat transaksi.",
   "onboarding_haveAccount": "Belum punya akun? Daftar",
   "onboarding_language": "Bahasa",
-
   "auth_welcomeBack": "Selamat datang kembali!",
   "auth_loginSubtitle": "Masuk ke akun KompasDesa untuk mulai terhubung langsung dengan petani dan pembeli.",
   "auth_email": "Email",
@@ -106,9 +101,9 @@
   "auth_registerTitle": "Bergabung dengan KompasDesa",
   "auth_nameMin": "Nama minimal 3 karakter",
   "auth_roleBuyerTitle": "Daftar sebagai Pembeli",
-  "auth_roleBuyerDesc": "Temukan hasil pertanian langsung dari petani, bandingkan komoditas, dan lakukan pemesanan dengan lebih mudah.",
+  "auth_roleBuyerDesc": "Saya ingin mencari dan membeli hasil pertanian langsung dari petani.",
   "auth_roleFarmerTitle": "Daftar sebagai Petani",
-  "auth_roleFarmerDesc": "Pasarkan hasil panen, kelola produk dan stok, serta terhubung langsung dengan pembeli.",
+  "auth_roleFarmerDesc": "Saya ingin menawarkan hasil pertanian dan menjual komoditas kepada pembeli.",
   "auth_passwordMinHint": "Minimal 8 karakter",
   "auth_passwordMin": "Password minimal 8 karakter",
   "auth_confirmPassword": "Konfirmasi password",
@@ -119,24 +114,46 @@
   "auth_accountCreated": "Akun berhasil dibuat. Silakan masuk.",
   "auth_invalidResponse": "Respons login tidak valid. Silakan coba lagi.",
   "auth_roleUnknown": "Role akun tidak dikenali. Hubungi administrator.",
-
+  "auth_googleWelcomeTitle": "Selamat datang di KompasDesa!",
+  "auth_googleWelcomeSubtitle": "Sebelum melanjutkan, pilih bagaimana kamu ingin menggunakan KompasDesa.",
+  "auth_roleFarmer": "Petani",
+  "auth_roleBuyer": "Pembeli",
+  "auth_nameMinChars": "Nama minimal 3 karakter",
+  "auth_continue": "Lanjutkan",
   "cart_title": "Keranjang",
   "cart_empty": "Keranjang masih kosong",
   "cart_emptySubtitle": "Cari produk lalu tambahkan ke keranjang.",
   "cart_selectItems": "Pilih item untuk checkout",
   "cart_productsCount": "{count} produk",
-  "@cart_productsCount": { "placeholders": { "count": { "type": "int" } } },
+  "@cart_productsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cart_total": "Total: {total}",
-  "@cart_total": { "placeholders": { "total": { "type": "String" } } },
+  "@cart_total": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "cart_createOrder": "Buat pesanan",
   "cart_itemRemoved": "Item dihapus",
   "cart_qtyUpdated": "Jumlah diperbarui",
-
   "checkout_title": "Checkout",
   "checkout_shippingAddress": "Alamat pengiriman",
   "checkout_addressHint": "Nama penerima, jalan, nomor rumah, kota",
   "checkout_selectedProducts": "Produk dipilih ({count})",
-  "@checkout_selectedProducts": { "placeholders": { "count": { "type": "int" } } },
+  "@checkout_selectedProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checkout_paymentMethod": "Metode pembayaran",
   "checkout_midtrans": "Midtrans",
   "checkout_midtransDesc": "Bayar via transfer, VA, atau kartu",
@@ -147,7 +164,13 @@
   "checkout_totalPayment": "Total pembayaran",
   "checkout_confirmOrder": "Konfirmasi pesanan",
   "checkout_confirmTotal": "Total {total} akan diproses.",
-  "@checkout_confirmTotal": { "placeholders": { "total": { "type": "String" } } },
+  "@checkout_confirmTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "checkout_continuePay": "Lanjut bayar",
   "checkout_createAndPay": "Buat pesanan & bayar",
   "checkout_addressMin": "Alamat pengiriman wajib diisi (min. 5 karakter)",
@@ -160,7 +183,6 @@
   "checkout_serviceUnavailable": "Layanan pengiriman belum tersedia",
   "checkout_weightUnknown": "Berat produk belum diisi petani",
   "checkout_cityHint": "Kota tujuan",
-
   "payment_title": "Pembayaran",
   "payment_summary": "Ringkasan pesanan",
   "payment_orderNumber": "Nomor transaksi",
@@ -177,9 +199,14 @@
   "payment_backToOrder": "Kembali ke pesanan",
   "payment_payNow": "Bayar sekarang",
   "payment_continue": "Lanjutkan pembayaran",
-
   "order_title": "Pesanan #{id}",
-  "@order_title": { "placeholders": { "id": { "type": "String" } } },
+  "@order_title": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "order_detail": "Detail pesanan",
   "order_myOrders": "Pesanan saya",
   "order_empty": "Belum ada pesanan",
@@ -198,20 +225,46 @@
   "order_review": "Beri ulasan",
   "order_reviewThanks": "Terima kasih atas ulasan Anda",
   "order_farmer": "Petani: {name}",
-  "@order_farmer": { "placeholders": { "name": { "type": "String" } } },
+  "@order_farmer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "order_buyer": "Pembeli: {name}",
-  "@order_buyer": { "placeholders": { "name": { "type": "String" } } },
+  "@order_buyer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "order_from": "Dari {name}",
-  "@order_from": { "placeholders": { "name": { "type": "String" } } },
+  "@order_from": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "order_itemsCount": "{count} item • {total}",
-  "@order_itemsCount": { "placeholders": { "count": { "type": "String" }, "total": { "type": "String" } } },
+  "@order_itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "order_status_pending": "Menunggu",
   "order_status_confirmed": "Dikonfirmasi",
   "order_status_processing": "Diproses",
   "order_status_shipped": "Dikirim",
   "order_status_completed": "Selesai",
   "order_status_cancelled": "Dibatalkan",
-
   "shipping_title": "Metode pengiriman",
   "shipping_selfPickup": "Ambil sendiri",
   "shipping_selfPickupDesc": "Ambil pesanan langsung di lokasi petani.",
@@ -225,7 +278,6 @@
   "shipping_eta": "Estimasi",
   "shipping_costLabel": "Ongkos kirim",
   "shipping_free": "Gratis (ambil sendiri)",
-
   "profile_title": "Profil",
   "profile_edit": "Ubah",
   "profile_editTitle": "Ubah profil",
@@ -250,7 +302,6 @@
   "profile_myOrders": "Pesanan saya",
   "profile_negotiations": "Negosiasi",
   "profile_chats": "Percakapan",
-
   "farmer_storeProfile": "Profil toko",
   "farmer_verified": "Terverifikasi",
   "farmer_totalProducts": "Total produk",
@@ -271,14 +322,28 @@
   "farmer_reviews": "Ulasan",
   "farmer_noReviews": "Belum ada ulasan.",
   "farmer_noProducts": "Belum ada produk",
-
   "product_detail": "Detail komoditas",
   "product_addToCart": "Tambah ke keranjang",
   "product_addedToCart": "Masuk keranjang",
   "product_stock": "Stok {stock} {unit}",
-  "@product_stock": { "placeholders": { "stock": { "type": "String" }, "unit": { "type": "String" } } },
+  "@product_stock": {
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "product_qty": "Jumlah ({unit})",
-  "@product_qty": { "placeholders": { "unit": { "type": "String" } } },
+  "@product_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "product_qtyMin": "Jumlah minimal 1",
   "product_negotiate": "Ajukan negosiasi harga",
   "product_offerPrice": "Harga penawaran per satuan",
@@ -288,10 +353,15 @@
   "product_viewStore": "Lihat toko",
   "product_chat": "Chat",
   "product_reviews": "Ulasan ({count})",
-  "@product_reviews": { "placeholders": { "count": { "type": "int" } } },
+  "@product_reviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "product_noReviews": "Belum ada ulasan.",
   "product_noDescription": "Belum ada deskripsi.",
-
   "status_pending": "Menunggu",
   "status_confirmed": "Dikonfirmasi",
   "status_processing": "Diproses",
@@ -309,12 +379,10 @@
   "status_planned": "Direncanakan",
   "status_harvested": "Dipanen",
   "status_expired": "Kedaluwarsa",
-
   "error_generic": "Permintaan gagal. Silakan coba lagi.",
   "error_network": "Koneksi ke server gagal. Periksa jaringan Anda.",
   "error_timeout": "Server tidak merespons. Coba lagi nanti.",
   "error_session": "Session berakhir. Silakan masuk kembali.",
-
   "notif_title": "Notifikasi",
   "notif_markAllRead": "Tandai semua dibaca",
   "notif_markedAllRead": "Semua notifikasi ditandai sudah dibaca",
@@ -322,5 +390,12 @@
   "notif_filterChat": "Pesan",
   "notif_filterSystem": "Sistem",
   "notif_empty": "Belum ada notifikasi",
-  "notif_emptySubtitle": "Notifikasi pesanan, pesan, dan penawaran akan muncul di sini."
+  "notif_emptySubtitle": "Notifikasi pesanan, pesan, dan penawaran akan muncul di sini.",
+  "auth_continueWithGoogle": "Lanjutkan dengan Google",
+  "auth_orContinue": "Atau lanjutkan dengan",
+  "google_notConfigured": "Google Sign-In belum dikonfigurasi. Set GOOGLE_SERVER_CLIENT_ID saat build.",
+  "google_cancelled": "Login Google dibatalkan.",
+  "google_tokenMissing": "Token Google tidak diterima. Coba lagi.",
+  "google_clerkError": "Autentikasi Google gagal. Coba lagi.",
+  "google_noSession": "Sesi Clerk tidak aktif. Coba lagi."
 }

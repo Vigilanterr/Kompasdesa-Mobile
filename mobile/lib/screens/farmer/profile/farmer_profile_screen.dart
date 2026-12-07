@@ -1,3 +1,4 @@
+import 'package:clerk_flutter/clerk_flutter.dart' as clerk;
 import 'package:flutter/material.dart';
 
 import '../../../core/app_helpers.dart';
@@ -170,7 +171,12 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       danger: true,
     );
     if (!confirmed) return;
-    await Api.logout();
+    await Api.clearLocalSession();
+    try {
+      if (const String.fromEnvironment('CLERK_PUBLISHABLE_KEY').isNotEmpty) {
+        await clerk.ClerkAuth.of(context).signOut();
+      }
+    } catch (_) {}
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
@@ -183,7 +189,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-      leading: const FarmerMenuButton(),
+        leading: const FarmerMenuButton(),
         title: Text(l10n.farmer_storeProfile),
         actions: const [NotificationButton()],
       ),

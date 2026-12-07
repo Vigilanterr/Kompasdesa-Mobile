@@ -329,14 +329,14 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get auth_roleBuyerDesc =>
-      'Temukan hasil pertanian langsung dari petani, bandingkan komoditas, dan lakukan pemesanan dengan lebih mudah.';
+      'Saya ingin mencari dan membeli hasil pertanian langsung dari petani.';
 
   @override
   String get auth_roleFarmerTitle => 'Daftar sebagai Petani';
 
   @override
   String get auth_roleFarmerDesc =>
-      'Pasarkan hasil panen, kelola produk dan stok, serta terhubung langsung dengan pembeli.';
+      'Saya ingin menawarkan hasil pertanian dan menjual komoditas kepada pembeli.';
 
   @override
   String get auth_passwordMinHint => 'Minimal 8 karakter';
@@ -369,6 +369,25 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get auth_roleUnknown =>
       'Role akun tidak dikenali. Hubungi administrator.';
+
+  @override
+  String get auth_googleWelcomeTitle => 'Selamat datang di KompasDesa!';
+
+  @override
+  String get auth_googleWelcomeSubtitle =>
+      'Sebelum melanjutkan, pilih bagaimana kamu ingin menggunakan KompasDesa.';
+
+  @override
+  String get auth_roleFarmer => 'Petani';
+
+  @override
+  String get auth_roleBuyer => 'Pembeli';
+
+  @override
+  String get auth_nameMinChars => 'Nama minimal 3 karakter';
+
+  @override
+  String get auth_continue => 'Lanjutkan';
 
   @override
   String get cart_title => 'Keranjang';
@@ -944,4 +963,26 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get notif_emptySubtitle =>
       'Notifikasi pesanan, pesan, dan penawaran akan muncul di sini.';
+
+  @override
+  String get auth_continueWithGoogle => 'Lanjutkan dengan Google';
+
+  @override
+  String get auth_orContinue => 'Atau lanjutkan dengan';
+
+  @override
+  String get google_notConfigured =>
+      'Google Sign-In belum dikonfigurasi. Set GOOGLE_SERVER_CLIENT_ID saat build.';
+
+  @override
+  String get google_cancelled => 'Login Google dibatalkan.';
+
+  @override
+  String get google_tokenMissing => 'Token Google tidak diterima. Coba lagi.';
+
+  @override
+  String get google_clerkError => 'Autentikasi Google gagal. Coba lagi.';
+
+  @override
+  String get google_noSession => 'Sesi Clerk tidak aktif. Coba lagi.';
 }

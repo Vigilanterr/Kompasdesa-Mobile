@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:clerk_flutter/clerk_flutter.dart' as clerk;
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/api.dart';
+import '../auth/google_role_selection_screen.dart';
 import './main_shell.dart';
 import 'onboarding_screen.dart';
 
@@ -35,26 +37,76 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _start() async {
-    final token = await Api.token;
-    final user = await Api.savedUser;
-    final valid =
-        token != null &&
-        token.isNotEmpty &&
-        user != null &&
-        (user['role'] == 'petani' || user['role'] == 'pembeli');
+    final minDelay = Future.delayed(const Duration(milliseconds: 1600));
+    Widget destination = const OnboardingScreen();
 
-    await Future.delayed(const Duration(milliseconds: 1600));
+    try {
+      final hasLocal = await Api.hasSession;
+      if (hasLocal) {
+        destination = const MainShell();
+      } else {
+        destination = await _recoverFromClerk() ?? const OnboardingScreen();
+      }
+    } catch (_) {
+      await Api.clearLocalSession();
+      destination = const OnboardingScreen();
+    }
+
+    await minDelay;
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (_, animation, __) =>
-            valid ? const MainShell() : const OnboardingScreen(),
+        pageBuilder: (_, animation, __) => destination,
         transitionsBuilder: (_, animation, __, child) =>
             FadeTransition(opacity: animation, child: child),
       ),
     );
+  }
+
+  Future<Widget?> _recoverFromClerk() async {
+    const clerkKey = String.fromEnvironment('CLERK_PUBLISHABLE_KEY');
+    if (clerkKey.isEmpty) return null;
+    // ClerkAuth may still be initializing; wait briefly.
+    clerk.ClerkAuthState? authState;
+    for (var i = 0; i < 20; i++) {
+      if (!mounted) return null;
+      try {
+        authState = clerk.ClerkAuth.of(context);
+        break;
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 150));
+      }
+    }
+    if (authState == null) return null;
+    // wait for Clerk to hydrate session
+    for (var i = 0; i < 20 && !authState.isSignedIn; i++) {
+      await Future.delayed(const Duration(milliseconds: 150));
+      if (!mounted) return null;
+    }
+    if (!authState.isSignedIn) return null;
+    final session = await authState.sessionToken();
+    final clerkJwt = session.jwt;
+    final result = await Api.exchangeClerkSession(clerkJwt);
+    if (result['requiresRoleSelection'] == true) {
+      final profile = result['profile'] is Map
+          ? Map<String, dynamic>.from(result['profile'] as Map)
+          : <String, dynamic>{};
+      return GoogleRoleSelectionScreen(
+        clerkToken: clerkJwt,
+        initialName: profile['nama']?.toString(),
+        email: profile['email']?.toString(),
+      );
+    }
+    final token = result['token']?.toString();
+    final user = result['user'];
+    if (token == null || token.isEmpty || user is! Map) return null;
+    final account = Map<String, dynamic>.from(user);
+    final role = account['role']?.toString();
+    if (role != 'petani' && role != 'pembeli') return null;
+    await Api.saveSession(token, account);
+    return const MainShell();
   }
 
   @override

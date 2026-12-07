@@ -51,11 +51,13 @@ class Api {
     return value != null && value.isNotEmpty && (await role) != null;
   }
 
-  static Future<void> logout() async {
+  static Future<void> clearLocalSession() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
     await prefs.remove('user');
   }
+
+  static Future<void> logout() => clearLocalSession();
 
   static Future<dynamic> _request(
     String method,
@@ -63,6 +65,8 @@ class Api {
     Map<String, dynamic>? body,
     Map<String, String>? query,
     bool auth = true,
+    String? bearerToken,
+    bool clearSessionOn401 = true,
     Duration timeout = const Duration(seconds: 15),
   }) async {
     Map<String, String>? params;
@@ -76,11 +80,9 @@ class Api {
       'Accept': 'application/json',
       'Content-Type': 'application/json',
     };
-    if (auth) {
-      final value = await token;
-      if (value != null && value.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $value';
-      }
+    final bearer = bearerToken ?? (auth ? await token : null);
+    if (bearer != null && bearer.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $bearer';
     }
 
     late http.Response response;
@@ -145,7 +147,9 @@ class Api {
     }
 
     if (response.statusCode == 401) {
-      await logout();
+      if (clearSessionOn401 && auth && bearerToken == null) {
+        await logout();
+      }
       throw const ApiException('Session berakhir. Silakan masuk kembali.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -174,6 +178,31 @@ class Api {
         auth: false,
         body: {'email': email, 'password': password},
       ).then(_map);
+
+  static Future<Map<String, dynamic>> exchangeClerkSession(String clerkToken) =>
+      _request(
+        'POST',
+        '/auth/clerk/exchange',
+        auth: false,
+        bearerToken: clerkToken,
+        clearSessionOn401: false,
+      ).then(_map);
+
+  static Future<Map<String, dynamic>> completeClerkRegistration({
+    required String clerkToken,
+    required String role,
+    String? nama,
+  }) => _request(
+    'POST',
+    '/auth/clerk/complete-registration',
+    auth: false,
+    bearerToken: clerkToken,
+    clearSessionOn401: false,
+    body: {
+      'role': role,
+      if (nama != null && nama.trim().isNotEmpty) 'nama': nama.trim(),
+    },
+  ).then(_map);
 
   static Future<Map<String, dynamic>> register(
     String displayName,
@@ -371,11 +400,7 @@ class Api {
 
   static Future<List<dynamic>> farmerProducts(int id) async => _list(
     _map(
-      await _request(
-        'GET',
-        '/farmers/products',
-        query: {'farmer_id': '$id'},
-      ),
+      await _request('GET', '/farmers/products', query: {'farmer_id': '$id'}),
     )['products'],
   );
 
@@ -718,16 +743,17 @@ class Api {
   );
 
   static Future<List<dynamic>> farmerPriceCommodities() async => _list(
-    _map(
-      await _request('GET', '/farmers/price-history'),
-    )['commodities'],
+    _map(await _request('GET', '/farmers/price-history'))['commodities'],
   );
 
   static Future<Map<String, dynamic>> farmerPriceHistory(int productId) async {
     final data = _map(
       await _request('GET', '/farmers/price-history/$productId'),
     );
-    return {'product': _map(data['product']), 'history': _list(data['history'])};
+    return {
+      'product': _map(data['product']),
+      'history': _list(data['history']),
+    };
   }
 
   static Future<Map<String, dynamic>> farmerAchievements() async {

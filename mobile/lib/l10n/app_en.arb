@@ -2,7 +2,6 @@
   "@@locale": "en",
   "appName": "KompasDesa",
   "tagline": "From farmers, straight to buyers",
-
   "common_continue": "Continue",
   "common_skip": "Skip",
   "common_startNow": "Get Started",
@@ -24,7 +23,6 @@
   "common_success": "Success",
   "common_error": "Something went wrong",
   "common_back": "Back",
-
   "nav_home": "Home",
   "nav_explore": "Explore",
   "nav_chat": "Chat",
@@ -33,7 +31,6 @@
   "nav_products": "Products",
   "nav_dashboard": "Dashboard",
   "nav_harvest": "Harvest",
-
   "home_greeting": "Hello",
   "home_subtitle": "Discover the latest harvests from farmers",
   "home_searchHint": "Search vegetables, fruit, or harvests...",
@@ -49,7 +46,6 @@
   "home_category": "Categories",
   "home_farmers": "Featured Farmers",
   "home_viewAll": "See all",
-
   "onboarding_title1": "From Farmers,\nStraight to You",
   "onboarding_desc1": "Discover fresh harvests directly from local farmers, without long distribution chains.",
   "onboarding_title2": "Fair Prices,\nQuality Preserved",
@@ -58,7 +54,6 @@
   "onboarding_desc3": "Connect with trusted farmers and buyers, complete with reviews and transaction history.",
   "onboarding_haveAccount": "Don't have an account? Sign up",
   "onboarding_language": "Language",
-
   "auth_welcomeBack": "Welcome back!",
   "auth_loginSubtitle": "Sign in to KompasDesa to connect directly with farmers and buyers.",
   "auth_email": "Email",
@@ -106,9 +101,9 @@
   "auth_registerTitle": "Join KompasDesa",
   "auth_nameMin": "Name must be at least 3 characters",
   "auth_roleBuyerTitle": "Register as Buyer",
-  "auth_roleBuyerDesc": "Find farm produce directly from farmers, compare commodities, and place orders more easily.",
+  "auth_roleBuyerDesc": "I want to search and buy agricultural produce directly from farmers.",
   "auth_roleFarmerTitle": "Register as Farmer",
-  "auth_roleFarmerDesc": "Market your harvests, manage products and stock, and connect directly with buyers.",
+  "auth_roleFarmerDesc": "I want to offer agricultural produce and sell commodities to buyers.",
   "auth_passwordMinHint": "Minimum 8 characters",
   "auth_passwordMin": "Password must be at least 8 characters",
   "auth_confirmPassword": "Confirm password",
@@ -119,24 +114,46 @@
   "auth_accountCreated": "Account created. Please sign in.",
   "auth_invalidResponse": "Invalid login response. Please try again.",
   "auth_roleUnknown": "Unrecognized account role. Contact an administrator.",
-
+  "auth_googleWelcomeTitle": "Welcome to KompasDesa!",
+  "auth_googleWelcomeSubtitle": "Before continuing, choose how you want to use KompasDesa.",
+  "auth_roleFarmer": "Farmer",
+  "auth_roleBuyer": "Buyer",
+  "auth_nameMinChars": "Name at least 3 characters",
+  "auth_continue": "Continue",
   "cart_title": "Cart",
   "cart_empty": "Your cart is empty",
   "cart_emptySubtitle": "Find products and add them to your cart.",
   "cart_selectItems": "Select items to checkout",
   "cart_productsCount": "{count} products",
-  "@cart_productsCount": { "placeholders": { "count": { "type": "int" } } },
+  "@cart_productsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cart_total": "Total: {total}",
-  "@cart_total": { "placeholders": { "total": { "type": "String" } } },
+  "@cart_total": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "cart_createOrder": "Place order",
   "cart_itemRemoved": "Item removed",
   "cart_qtyUpdated": "Quantity updated",
-
   "checkout_title": "Checkout",
   "checkout_shippingAddress": "Shipping address",
   "checkout_addressHint": "Recipient name, street, house number, city",
   "checkout_selectedProducts": "Selected products ({count})",
-  "@checkout_selectedProducts": { "placeholders": { "count": { "type": "int" } } },
+  "@checkout_selectedProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "checkout_paymentMethod": "Payment method",
   "checkout_midtrans": "Midtrans",
   "checkout_midtransDesc": "Pay via bank transfer, VA, or card",
@@ -147,7 +164,13 @@
   "checkout_totalPayment": "Total payment",
   "checkout_confirmOrder": "Confirm order",
   "checkout_confirmTotal": "Total {total} will be processed.",
-  "@checkout_confirmTotal": { "placeholders": { "total": { "type": "String" } } },
+  "@checkout_confirmTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "checkout_continuePay": "Continue to payment",
   "checkout_createAndPay": "Create order & pay",
   "checkout_addressMin": "Shipping address is required (min. 5 characters)",
@@ -160,7 +183,6 @@
   "checkout_serviceUnavailable": "Shipping service is not available yet",
   "checkout_weightUnknown": "Product weight not set by farmer",
   "checkout_cityHint": "Destination city",
-
   "payment_title": "Payment",
   "payment_summary": "Order summary",
   "payment_orderNumber": "Transaction number",
@@ -177,9 +199,14 @@
   "payment_backToOrder": "Back to order",
   "payment_payNow": "Pay now",
   "payment_continue": "Continue payment",
-
   "order_title": "Order #{id}",
-  "@order_title": { "placeholders": { "id": { "type": "String" } } },
+  "@order_title": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
   "order_detail": "Order details",
   "order_myOrders": "My orders",
   "order_empty": "No orders yet",
@@ -198,20 +225,46 @@
   "order_review": "Leave a review",
   "order_reviewThanks": "Thank you for your review",
   "order_farmer": "Farmer: {name}",
-  "@order_farmer": { "placeholders": { "name": { "type": "String" } } },
+  "@order_farmer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "order_buyer": "Buyer: {name}",
-  "@order_buyer": { "placeholders": { "name": { "type": "String" } } },
+  "@order_buyer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "order_from": "From {name}",
-  "@order_from": { "placeholders": { "name": { "type": "String" } } },
+  "@order_from": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "order_itemsCount": "{count} items • {total}",
-  "@order_itemsCount": { "placeholders": { "count": { "type": "String" }, "total": { "type": "String" } } },
+  "@order_itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "order_status_pending": "Pending",
   "order_status_confirmed": "Confirmed",
   "order_status_processing": "Processing",
   "order_status_shipped": "Shipped",
   "order_status_completed": "Completed",
   "order_status_cancelled": "Cancelled",
-
   "shipping_title": "Shipping method",
   "shipping_selfPickup": "Self pickup",
   "shipping_selfPickupDesc": "Pick up the order at the farmer's location.",
@@ -225,7 +278,6 @@
   "shipping_eta": "Estimate",
   "shipping_costLabel": "Shipping cost",
   "shipping_free": "Free (self pickup)",
-
   "profile_title": "Profile",
   "profile_edit": "Edit",
   "profile_editTitle": "Edit profile",
@@ -250,7 +302,6 @@
   "profile_myOrders": "My orders",
   "profile_negotiations": "Negotiations",
   "profile_chats": "Conversations",
-
   "farmer_storeProfile": "Store profile",
   "farmer_verified": "Verified",
   "farmer_totalProducts": "Total products",
@@ -271,14 +322,28 @@
   "farmer_reviews": "Reviews",
   "farmer_noReviews": "No reviews yet.",
   "farmer_noProducts": "No products yet",
-
   "product_detail": "Product details",
   "product_addToCart": "Add to cart",
   "product_addedToCart": "Added to cart",
   "product_stock": "Stock {stock} {unit}",
-  "@product_stock": { "placeholders": { "stock": { "type": "String" }, "unit": { "type": "String" } } },
+  "@product_stock": {
+    "placeholders": {
+      "stock": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "product_qty": "Quantity ({unit})",
-  "@product_qty": { "placeholders": { "unit": { "type": "String" } } },
+  "@product_qty": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "product_qtyMin": "Minimum quantity is 1",
   "product_negotiate": "Propose a price",
   "product_offerPrice": "Offer price per unit",
@@ -288,10 +353,15 @@
   "product_viewStore": "View store",
   "product_chat": "Chat",
   "product_reviews": "Reviews ({count})",
-  "@product_reviews": { "placeholders": { "count": { "type": "int" } } },
+  "@product_reviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "product_noReviews": "No reviews yet.",
   "product_noDescription": "No description yet.",
-
   "status_pending": "Pending",
   "status_confirmed": "Confirmed",
   "status_processing": "Processing",
@@ -309,12 +379,10 @@
   "status_planned": "Planned",
   "status_harvested": "Harvested",
   "status_expired": "Expired",
-
   "error_generic": "Request failed. Please try again.",
   "error_network": "Connection failed. Check your network.",
   "error_timeout": "Server not responding. Try again later.",
   "error_session": "Session expired. Please sign in again.",
-
   "notif_title": "Notifications",
   "notif_markAllRead": "Mark all as read",
   "notif_markedAllRead": "All notifications marked as read",
@@ -322,5 +390,12 @@
   "notif_filterChat": "Messages",
   "notif_filterSystem": "System",
   "notif_empty": "No notifications yet",
-  "notif_emptySubtitle": "Order, message, and offer notifications will appear here."
+  "notif_emptySubtitle": "Order, message, and offer notifications will appear here.",
+  "auth_continueWithGoogle": "Continue with Google",
+  "auth_orContinue": "Or continue with",
+  "google_notConfigured": "Google Sign-In is not configured. Set GOOGLE_SERVER_CLIENT_ID at build time.",
+  "google_cancelled": "Google sign-in was cancelled.",
+  "google_tokenMissing": "Google token was not received. Try again.",
+  "google_clerkError": "Google authentication failed. Try again.",
+  "google_noSession": "Clerk session is not active. Try again."
 }
