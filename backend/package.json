@@ -13,6 +13,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@clerk/express": "^2.1.105",
     "bcrypt": "^6.0.0",
     "cloudinary": "^1.41.3",
     "express": "^5.3.0",
