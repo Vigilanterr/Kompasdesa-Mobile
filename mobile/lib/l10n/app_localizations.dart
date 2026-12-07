@@ -707,7 +707,7 @@ abstract class AppLocalizations {
   /// No description provided for @auth_roleBuyerDesc.
   ///
   /// In id, this message translates to:
-  /// **'Temukan hasil pertanian langsung dari petani, bandingkan komoditas, dan lakukan pemesanan dengan lebih mudah.'**
+  /// **'Saya ingin mencari dan membeli hasil pertanian langsung dari petani.'**
   String get auth_roleBuyerDesc;
 
   /// No description provided for @auth_roleFarmerTitle.
@@ -719,7 +719,7 @@ abstract class AppLocalizations {
   /// No description provided for @auth_roleFarmerDesc.
   ///
   /// In id, this message translates to:
-  /// **'Pasarkan hasil panen, kelola produk dan stok, serta terhubung langsung dengan pembeli.'**
+  /// **'Saya ingin menawarkan hasil pertanian dan menjual komoditas kepada pembeli.'**
   String get auth_roleFarmerDesc;
 
   /// No description provided for @auth_passwordMinHint.
@@ -781,6 +781,42 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Role akun tidak dikenali. Hubungi administrator.'**
   String get auth_roleUnknown;
+
+  /// No description provided for @auth_googleWelcomeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Selamat datang di KompasDesa!'**
+  String get auth_googleWelcomeTitle;
+
+  /// No description provided for @auth_googleWelcomeSubtitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Sebelum melanjutkan, pilih bagaimana kamu ingin menggunakan KompasDesa.'**
+  String get auth_googleWelcomeSubtitle;
+
+  /// No description provided for @auth_roleFarmer.
+  ///
+  /// In id, this message translates to:
+  /// **'Petani'**
+  String get auth_roleFarmer;
+
+  /// No description provided for @auth_roleBuyer.
+  ///
+  /// In id, this message translates to:
+  /// **'Pembeli'**
+  String get auth_roleBuyer;
+
+  /// No description provided for @auth_nameMinChars.
+  ///
+  /// In id, this message translates to:
+  /// **'Nama minimal 3 karakter'**
+  String get auth_nameMinChars;
+
+  /// No description provided for @auth_continue.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjutkan'**
+  String get auth_continue;
 
   /// No description provided for @cart_title.
   ///
@@ -1867,6 +1903,48 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Notifikasi pesanan, pesan, dan penawaran akan muncul di sini.'**
   String get notif_emptySubtitle;
+
+  /// No description provided for @auth_continueWithGoogle.
+  ///
+  /// In id, this message translates to:
+  /// **'Lanjutkan dengan Google'**
+  String get auth_continueWithGoogle;
+
+  /// No description provided for @auth_orContinue.
+  ///
+  /// In id, this message translates to:
+  /// **'Atau lanjutkan dengan'**
+  String get auth_orContinue;
+
+  /// No description provided for @google_notConfigured.
+  ///
+  /// In id, this message translates to:
+  /// **'Google Sign-In belum dikonfigurasi. Set GOOGLE_SERVER_CLIENT_ID saat build.'**
+  String get google_notConfigured;
+
+  /// No description provided for @google_cancelled.
+  ///
+  /// In id, this message translates to:
+  /// **'Login Google dibatalkan.'**
+  String get google_cancelled;
+
+  /// No description provided for @google_tokenMissing.
+  ///
+  /// In id, this message translates to:
+  /// **'Token Google tidak diterima. Coba lagi.'**
+  String get google_tokenMissing;
+
+  /// No description provided for @google_clerkError.
+  ///
+  /// In id, this message translates to:
+  /// **'Autentikasi Google gagal. Coba lagi.'**
+  String get google_clerkError;
+
+  /// No description provided for @google_noSession.
+  ///
+  /// In id, this message translates to:
+  /// **'Sesi Clerk tidak aktif. Coba lagi.'**
+  String get google_noSession;
 }
 
 class _AppLocalizationsDelegate

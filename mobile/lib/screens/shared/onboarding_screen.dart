@@ -4,6 +4,7 @@ import 'package:lottie/lottie.dart';
 import '../../core/app_theme.dart';
 import '../../core/locale_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -50,10 +51,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _finish() {
+  void _goToRegister() {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (_) => const RegisterScreen()),
+    );
+  }
+
+  void _goToLogin() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+    );
+  }
+
+  void _skipToLastPage(int lastIndex) {
+    _controller.animateToPage(
+      lastIndex,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
     );
   }
 
@@ -71,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _languageSelector() {
     final current = _currentLocale();
     return Container(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: AppTheme.radius,
@@ -86,21 +102,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             if (newLocale == null) return;
             _switchLocale(newLocale);
           },
-          items: [
+          items: const [
             DropdownMenuItem<Locale>(
-              value: const Locale('id'),
+              value: Locale('id'),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.flag_outlined,
                     size: 18,
                     color: AppTheme.primary,
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                   Text(
                     'ID',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppTheme.primary,
                     ),
@@ -109,19 +125,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ),
             DropdownMenuItem<Locale>(
-              value: const Locale('en'),
+              value: Locale('en'),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.flag_outlined,
                     size: 18,
                     color: AppTheme.textSecondary,
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                   Text(
                     'EN',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppTheme.textSecondary,
                     ),
@@ -142,13 +158,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final l10n = AppLocalizations.of(context);
     final pages = _pages(context);
     final isLast = _page == pages.length - 1;
+    final isEn = _currentLocale().languageCode == 'en';
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
+            // Header: Logo di kiri, Language Selector di kanan
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Row(
                 children: [
                   Image.asset(
@@ -156,20 +175,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     height: 38,
                     width: 38,
                   ),
-                  // const SizedBox(width: 10),
-                  // const Text(
-                  //   'KompasDesa',
-                  //   style: TextStyle(
-                  //     fontSize: 18,
-                  //     fontWeight: FontWeight.w800,
-                  //     color: AppTheme.darkGreen,
-                  //   ),
-                  // ),
-                  // const Spacer(),
+                  const Spacer(),
                   _languageSelector(),
                 ],
               ),
             ),
+
+            // Konten Slide
             Expanded(
               child: PageView.builder(
                 controller: _controller,
@@ -179,6 +191,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     _PageContent(page: pages[index]),
               ),
             ),
+
+            // Indikator Halaman (Dots)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(pages.length, (index) {
@@ -195,6 +209,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 );
               }),
             ),
+
+            // Area Tombol Bawah
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
               child: Column(
@@ -205,7 +221,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: ElevatedButton(
                       onPressed: () {
                         if (isLast) {
-                          _finish();
+                          _goToRegister();
                         } else {
                           _controller.nextPage(
                             duration: const Duration(milliseconds: 300),
@@ -219,18 +235,39 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: () {
-                      if (isLast) {
-                        _finish();
-                      } else {
-                        _controller.nextPage(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeOut,
-                        );
-                      }
-                    },
-                    child: Text(l10n.onboarding_haveAccount),
+                  SizedBox(
+                    height: 40,
+                    child: isLast
+                        ? TextButton(
+                            onPressed: _goToLogin,
+                            child: Text.rich(
+                              TextSpan(
+                                text: isEn
+                                    ? 'Already have an account? '
+                                    : 'Sudah punya akun? ',
+                                style: const TextStyle(
+                                  color: AppTheme.textSecondary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: isEn ? 'Login' : 'Masuk',
+                                    style: const TextStyle(
+                                      color: AppTheme.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : TextButton(
+                            onPressed: () => _skipToLastPage(pages.length - 1),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppTheme.textSecondary,
+                            ),
+                            child: Text(isEn ? 'Skip' : 'Lewati'),
+                          ),
                   ),
                 ],
               ),
@@ -274,7 +311,7 @@ class _PageContent extends StatelessWidget {
             child: Lottie.asset(
               page.lottieAsset,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) =>
+              errorBuilder: (_, __, ___) =>
                   Icon(page.icon, size: 120, color: page.accent),
             ),
           ),
