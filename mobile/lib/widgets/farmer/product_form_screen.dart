@@ -111,8 +111,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (base64 == null) return;
     setState(() => _saving = true);
     try {
-      await Api.uploadProductPhoto(base64);
+      final url = await Api.uploadProductPhoto(base64);
       if (!mounted) return;
+      _photo.text = url;
       showMessage(context, 'Foto berhasil diunggah');
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
