@@ -597,14 +597,14 @@ class Api {
   static Future<Map<String, dynamic>> shippingStatus() async =>
       {'available': false, 'couriers': []};
 
-  static Future<List<dynamic>> shippingCities(String _query) async {
+  static Future<List<dynamic>> shippingCities(String query) async {
     return [];
   }
 
   static Future<Map<String, dynamic>> shippingQuote({
-    required List<int> _itemIds,
-    required int _destinationCityId,
-    String? _courier,
+    required List<int> itemIds,
+    required int destinationCityId,
+    String? courier,
   }) async {
     return {'available': false, 'groups': []};
   }

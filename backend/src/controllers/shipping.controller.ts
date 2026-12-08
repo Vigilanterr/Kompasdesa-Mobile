@@ -32,17 +32,17 @@ export const savePickupAddress = async (req: AuthRequest, res: any) => {
     return;
   }
   const { alamat_lengkap, kota, provinsi, kode_pos } = parsed.data;
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
+    // Hapus alamat utama sebelumnya agar hanya satu alamat utama per petani
+    await client.query(
+      `DELETE FROM farmer_pickup_addresses WHERE farmer_id = $1 AND is_primary IS TRUE`,
+      [req.user!.id]
+    );
+    const result = await client.query(
       `INSERT INTO farmer_pickup_addresses (
          farmer_id, alamat_lengkap, kota, provinsi, kode_pos, is_primary
        ) VALUES ($1, $2, $3, $4, $5, TRUE)
-       ON CONFLICT (farmer_id) WHERE is_primary IS TRUE
-       DO UPDATE SET alamat_lengkap = EXCLUDED.alamat_lengkap,
-                     kota = EXCLUDED.kota,
-                     provinsi = EXCLUDED.provinsi,
-                     kode_pos = EXCLUDED.kode_pos,
-                     updated_at = NOW()
        RETURNING *`,
       [req.user!.id, alamat_lengkap, kota, provinsi ?? null, kode_pos ?? null]
     );
@@ -50,6 +50,8 @@ export const savePickupAddress = async (req: AuthRequest, res: any) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Gagal menyimpan alamat pengambilan' });
+  } finally {
+    client.release();
   }
 };
 
