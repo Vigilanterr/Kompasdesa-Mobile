@@ -334,7 +334,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Berat per satuan (gram)',
-                    helperText: 'Dipakai untuk menghitung ongkir ekspedisi',
                   ),
                 ),
                 const SizedBox(height: 14),

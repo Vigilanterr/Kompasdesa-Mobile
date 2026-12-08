@@ -197,12 +197,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               AppLocalizations.of(context).checkout_serviceFee,
                               rupiah(order['service_fee_amount']),
                             ),
-                          if (order['shipping_cost'] != null)
-                            _amountRow(
-                              AppLocalizations.of(context)
-                                  .checkout_shippingCost,
-                              rupiah(order['shipping_cost']),
-                            ),
                           const SizedBox(height: 4),
                           _amountRow(
                             AppLocalizations.of(context).checkout_totalPayment,
@@ -217,22 +211,42 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
               const SizedBox(height: 12),
               Card(
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.location_on_outlined,
-                    color: AppTheme.primary,
-                  ),
-                  title: Text(AppLocalizations.of(context).order_address),
-                  subtitle: Text(
-                    [
-                      order['shipping_method'] == 'expedition'
-                          ? AppLocalizations.of(context).shipping_expedition
-                          : AppLocalizations.of(context).shipping_selfPickup,
-                      if (order['shipping_courier'] != null)
-                        '${order['shipping_courier']} ${order['shipping_service'] ?? ''}',
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            color: AppTheme.primary,
+                            size: 20,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Metode Pengambilan',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        AppLocalizations.of(context).shipping_selfPickup,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
                       if ('${order['alamat_pengiriman'] ?? ''}'.trim().isNotEmpty)
-                        '${order['alamat_pengiriman']}',
-                    ].join(' • '),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Alamat: ${order['alamat_pengiriman']}',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -340,15 +354,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       'pending',
       'confirmed',
       'processing',
-      'shipped',
-      'completed',
     ];
     final current = steps.indexOf(status ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Perkembangan pesanan',
+          'Status Pesanan',
           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),

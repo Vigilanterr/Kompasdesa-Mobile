@@ -29,7 +29,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   final _description = TextEditingController();
   final _pickupAddress = TextEditingController();
   final _pickupCity = TextEditingController();
-  final _originId = TextEditingController();
   int? _farmerId;
   bool _savingPickup = false;
 
@@ -57,7 +56,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final address = Map<String, dynamic>.from(pickup['address'] ?? {});
     _pickupAddress.text = '${address['alamat_lengkap'] ?? ''}';
     _pickupCity.text = '${address['kota'] ?? ''}';
-    _originId.text = '${address['rajaongkir_origin_id'] ?? ''}';
+    // _originId dihapus karena RajaOngkir tidak digunakan lagi.
+    // Alamat pickup disimpan dalam _pickupAddress dan _pickupCity.
     _storeName.text = '${store['nama_toko'] ?? farmer['nama'] ?? ''}';
     _location.text = '${store['lokasi'] ?? ''}';
     _description.text = '${store['bio'] ?? store['deskripsi'] ?? ''}';
@@ -71,7 +71,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     _description.dispose();
     _pickupAddress.dispose();
     _pickupCity.dispose();
-    _originId.dispose();
     super.dispose();
   }
 
@@ -97,11 +96,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
 
   Future<void> _savePickup() async {
     final l10n = AppLocalizations.of(context);
-    final origin = int.tryParse(_originId.text.trim());
     if (_pickupAddress.text.trim().length < 5 ||
-        _pickupCity.text.trim().length < 2 ||
-        origin == null ||
-        origin <= 0) {
+        _pickupCity.text.trim().length < 2) {
       if (mounted) {
         showMessage(context, l10n.farmer_pickupRequired, error: true);
       }
@@ -112,7 +108,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       await Api.savePickupAddress({
         'alamat_lengkap': _pickupAddress.text.trim(),
         'kota': _pickupCity.text.trim(),
-        'rajaongkir_origin_id': origin,
       });
       if (mounted) showMessage(context, l10n.farmer_pickupSaved);
     } catch (e) {
@@ -533,15 +528,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
             TextField(
               controller: _pickupCity,
               decoration: const InputDecoration(labelText: 'Kota'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _originId,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'ID kota RajaOngkir',
-                helperText: 'Cari ID kota di pengaturan pengiriman',
-              ),
             ),
             const SizedBox(height: 14),
             FilledButton(

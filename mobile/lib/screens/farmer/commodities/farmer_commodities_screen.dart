@@ -4,7 +4,6 @@ import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/farmer/farmer_menu_button.dart';
-import '../../../widgets/farmer/farmer_ui.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
 import '../products/add_product_screen.dart';
@@ -127,12 +126,15 @@ class _FarmerCommoditiesScreenState extends State<FarmerCommoditiesScreen> {
           return ErrorView(error: snapshot.error!, onRetry: _reload);
         }
         final items = snapshot.data!;
-        final ready = items
-            .where((e) => Map<String, dynamic>.from(e)['status'] == 'ready')
-            .length;
+        final available = items.where((e) {
+          final m = Map<String, dynamic>.from(e);
+          final stock = num.tryParse('${m['stok']}') ?? 0;
+          return m['status'] != 'sold_out' && stock > 0;
+        }).length;
         final low = items.where((e) {
-          final stock = num.tryParse('${Map<String, dynamic>.from(e)['stok']}') ?? 0;
-          return stock > 0 && stock <= 10;
+          final m = Map<String, dynamic>.from(e);
+          final stock = num.tryParse('${m['stok']}') ?? 0;
+          return m['status'] != 'sold_out' && stock > 0 && stock <= 10;
         }).length;
         final filtered = _filtered(items);
 
@@ -153,28 +155,24 @@ class _FarmerCommoditiesScreenState extends State<FarmerCommoditiesScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Row(
                 children: [
-                  FarmerStatCard(
-                    label: 'Total',
-                    value: '${items.length}',
-                    icon: Icons.inventory_2_outlined,
+                  Expanded(
+                    child: _StockStatCard(
+                      label: 'Total Tersedia',
+                      value: available,
+                      icon: Icons.eco_outlined,
+                      tint: const Color(0xFF025246),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  FarmerStatCard(
-                    label: 'Tersedia',
-                    value: '$ready',
-                    icon: Icons.eco_outlined,
-                    color: const Color(0xFF1B7F5A),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _StockStatCard(
+                      label: 'Stok Menipis',
+                      value: low,
+                      icon: Icons.warning_amber_outlined,
+                      tint: const Color(0xFF8A6D0B),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  FarmerStatCard(
-                    label: 'Menipis',
-                    value: '$low',
-                    icon: Icons.warning_amber_outlined,
-                    color: const Color(0xFF9A6B0B),
-                  ),
-                ].map((child) {
-                  return Expanded(child: SizedBox(height: 128, child: child));
-                }).toList(),
+                ],
               ),
             ),
             SingleChildScrollView(
@@ -409,4 +407,65 @@ class _FarmerCommoditiesScreenState extends State<FarmerCommoditiesScreen> {
       ),
     ),
   );
+}
+
+class _StockStatCard extends StatelessWidget {
+  final String label;
+  final int value;
+  final IconData icon;
+  final Color tint;
+
+  const _StockStatCard({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = tint.withValues(alpha: 0.07);
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: AppTheme.cardRadius,
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: tint, size: 17),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '$value',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.textPrimary,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

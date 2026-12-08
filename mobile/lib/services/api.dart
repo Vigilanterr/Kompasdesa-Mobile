@@ -590,36 +590,29 @@ class Api {
       _map(_map(await _request('GET', '/dashboard'))['dashboard']);
 
   // SHIPPING
-  static Future<Map<String, dynamic>> shippingStatus() async =>
-      _map(await _request('GET', '/shipping/status'));
+  // Seluruh fitur pengiriman otomatis (RajaOngkir) telah dihapus.
+  // Fungsi berikut diasumsikan selalu menampilkan status tidak tersedia
+  // agar UI tidak error saat memanggil endpoint.
 
-  static Future<List<dynamic>> shippingCities(String query) async {
-    final data = _map(
-      await _request('GET', '/shipping/cities', query: {'q': query}),
-    );
-    return _list(data['cities']);
+  static Future<Map<String, dynamic>> shippingStatus() async =>
+      {'available': false, 'couriers': []};
+
+  static Future<List<dynamic>> shippingCities(String _query) async {
+    return [];
   }
 
   static Future<Map<String, dynamic>> shippingQuote({
-    required List<int> itemIds,
-    required int destinationCityId,
-    String? courier,
-  }) async => _map(
-    await _request(
-      'POST',
-      '/shipping/quote',
-      body: {
-        'item_ids': itemIds,
-        'destination_city_id': destinationCityId,
-        if (courier != null) 'courier': courier,
-      },
-    ),
-  );
+    required List<int> _itemIds,
+    required int _destinationCityId,
+    String? _courier,
+  }) async {
+    return {'available': false, 'groups': []};
+  }
 
   static Future<Map<String, dynamic>> pickupAddress() async =>
       _map(await _request('GET', '/shipping/pickup-address'));
 
-  static Future<dynamic> savePickupAddress(Map<String, dynamic> body) =>
+  static Future<dynamic> savePickupAddress(Map<String, dynamic> body) async =>
       _request('PUT', '/shipping/pickup-address', body: body);
 
   // REVIEWS

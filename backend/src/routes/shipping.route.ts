@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { authMiddleware, role } from '../middleware/auth.middleware';
 import {
-  getCities,
   getPickupAddress,
-  getQuote,
-  getStatus,
   savePickupAddress,
+  getStatus,
+  getCities,
+  getQuote,
 } from '../controllers/shipping.controller';
 
 const router = Router();
