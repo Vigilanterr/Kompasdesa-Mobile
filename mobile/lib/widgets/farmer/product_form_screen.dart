@@ -156,17 +156,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'category_id': _categoryId,
       'is_published': _isPublished,
       if (_quality != null && _quality!.isNotEmpty) 'quality': _quality,
-      if (_minPrice.text.trim().isNotEmpty)
-        'min_price': num.tryParse(_minPrice.text.replaceAll(',', '.')),
-      if (_maxPrice.text.trim().isNotEmpty)
-        'max_price': num.tryParse(_maxPrice.text.replaceAll(',', '.')),
-      if (_fixedPrice.text.trim().isNotEmpty)
-        'fixed_price': num.tryParse(_fixedPrice.text.replaceAll(',', '.')),
-      if (_minWeight.text.trim().isNotEmpty)
-        'min_weight_for_nego': num.tryParse(
-          _minWeight.text.replaceAll(',', '.'),
-        ),
-      if (_location.text.trim().isNotEmpty) 'lokasi': _location.text.trim(),
+      'min_price': num.tryParse(_minPrice.text.replaceAll(',', '.')) ?? 0,
+      'max_price': num.tryParse(_maxPrice.text.replaceAll(',', '.')) ?? 0,
+      'fixed_price': num.tryParse(_fixedPrice.text.replaceAll(',', '.')) ?? 0,
+      'min_weight_for_nego': _minWeight.text.isNotEmpty
+          ? num.tryParse(_minWeight.text.replaceAll(',', '.')) ?? 0
+          : 0,
+      'lokasi': _location.text.trim(),
     };
     try {
       if (widget.id != null) {
