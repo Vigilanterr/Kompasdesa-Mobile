@@ -22,11 +22,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _price = TextEditingController();
   final _stock = TextEditingController();
   final _photo = TextEditingController();
-  final _weight = TextEditingController();
-  final _minPrice = TextEditingController();
-  final _maxPrice = TextEditingController();
-  final _fixedPrice = TextEditingController();
-  final _minWeight = TextEditingController();
   final _location = TextEditingController();
   int? _categoryId;
   String _unit = 'kg';
@@ -58,11 +53,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final savedUnit = product?['satuan']?.toString() ?? 'kg';
     _unit = _units.contains(savedUnit) ? savedUnit : 'kg';
     _photo.text = product?['foto_produk']?.toString() ?? '';
-    _weight.text = product?['berat_gram']?.toString() ?? '';
-    _minPrice.text = product?['min_price']?.toString() ?? '';
-    _maxPrice.text = product?['max_price']?.toString() ?? '';
-    _fixedPrice.text = product?['fixed_price']?.toString() ?? '';
-    _minWeight.text = product?['min_weight_for_nego']?.toString() ?? '';
     _location.text = product?['lokasi']?.toString() ?? '';
     const qualities = [
       'Premium',
@@ -112,11 +102,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _price.dispose();
     _stock.dispose();
     _photo.dispose();
-    _weight.dispose();
-    _minPrice.dispose();
-    _maxPrice.dispose();
-    _fixedPrice.dispose();
-    _minWeight.dispose();
     _location.dispose();
     super.dispose();
   }
@@ -126,9 +111,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     if (base64 == null) return;
     setState(() => _saving = true);
     try {
-      final url = await Api.uploadProductPhoto(base64);
+      await Api.uploadProductPhoto(base64);
       if (!mounted) return;
-      setState(() => _photo.text = url);
       showMessage(context, 'Foto berhasil diunggah');
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
@@ -149,19 +133,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'deskripsi': _description.text.trim(),
       'harga': num.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
       'stok': int.tryParse(_stock.text) ?? 0,
-      'berat_gram': int.tryParse(_weight.text) ?? 0,
       'satuan': _unit,
       'foto_produk': _photo.text.trim(),
       'status': _status,
       'category_id': _categoryId,
       'is_published': _isPublished,
       if (_quality != null && _quality!.isNotEmpty) 'quality': _quality,
-      'min_price': num.tryParse(_minPrice.text.replaceAll(',', '.')) ?? 0,
-      'max_price': num.tryParse(_maxPrice.text.replaceAll(',', '.')) ?? 0,
-      'fixed_price': num.tryParse(_fixedPrice.text.replaceAll(',', '.')) ?? 0,
-      'min_weight_for_nego': _minWeight.text.isNotEmpty
-          ? num.tryParse(_minWeight.text.replaceAll(',', '.')) ?? 0
-          : 0,
       'lokasi': _location.text.trim(),
     };
     try {
@@ -187,24 +164,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(widget.id == null ? 'Tambah produk' : 'Edit produk'),
-    ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton(
-          onPressed: _saving || _loading ? null : _save,
-          child: _saving
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Text(widget.id == null ? 'Simpan produk' : 'Simpan perubahan'),
-        ),
-      ),
     ),
     body: _loading
         ? const LoadingView()
@@ -311,30 +270,20 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         },
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _stock,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Stok'),
-                        validator: (value) {
-                          final number = int.tryParse(value ?? '');
-                          if (number == null || number < 0) {
-                            return 'Stok tidak valid';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
-                  controller: _weight,
+                  controller: _stock,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Berat per satuan (gram)',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Stok'),
+                  validator: (value) {
+                    final number = int.tryParse(value ?? '');
+                    if (number == null || number < 0) {
+                      return 'Stok tidak valid';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 14),
                 DropdownButtonFormField<String?>(
@@ -371,78 +320,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   onChanged: (value) => setState(() => _quality = value),
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _minPrice,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Harga min. nego',
-                          prefixText: 'Rp ',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _maxPrice,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Harga maks. nego',
-                          prefixText: 'Rp ',
-                        ),
-                        validator: (value) {
-                          final max = num.tryParse(
-                            value?.replaceAll(',', '.') ?? '',
-                          );
-                          final min = num.tryParse(
-                            _minPrice.text.replaceAll(',', '.'),
-                          );
-                          if (max != null && min != null && max < min) {
-                            return 'Maks. harus >= min.';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _fixedPrice,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Harga tetap (opsional)',
-                          prefixText: 'Rp ',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _minWeight,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        decoration: const InputDecoration(
-                          labelText: 'Min. berat nego',
-                          suffixText: 'gram',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
                 TextFormField(
                   controller: _location,
                   decoration: const InputDecoration(
@@ -450,56 +327,23 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     helperText: 'Kosongkan untuk memakai lokasi toko',
                   ),
                 ),
-                const SizedBox(height: 14),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _isPublished,
-                  onChanged: (value) => setState(() => _isPublished = value),
-                  title: const Text(
-                    'Tampilkan di marketplace',
-                    style: TextStyle(fontSize: 14),
-                  ),
-                  subtitle: const Text(
-                    'Jika dimatikan, komoditas hanya terlihat oleh Anda.',
-                    style: TextStyle(fontSize: 11),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _saving || _loading ? null : _save,
+                    child: _saving
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Simpan produk'),
                   ),
                 ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  initialValue: _unit,
-                  decoration: const InputDecoration(labelText: 'Satuan'),
-                  items: _units
-                      .map((u) => DropdownMenuItem(value: u, child: Text(u)))
-                      .toList(),
-                  onChanged: (value) => setState(() => _unit = value ?? 'kg'),
-                ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  initialValue: _status,
-                  decoration: const InputDecoration(labelText: 'Status'),
-                  items: const [
-                    DropdownMenuItem(value: 'ready', child: Text('Tersedia')),
-                    DropdownMenuItem(
-                      value: 'sold_out',
-                      child: Text('Stok habis'),
-                    ),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _status = value ?? 'ready'),
-                ),
-                if (_photo.text.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 14),
-                    child: Text(
-                      'Foto wajib diunggah sebelum menyimpan.',
-                      style: TextStyle(
-                        color: _photo.text.isEmpty
-                            ? const Color(0xFFC0392B)
-                            : AppTheme.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
