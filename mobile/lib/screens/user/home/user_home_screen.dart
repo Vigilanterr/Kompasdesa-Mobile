@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/app_helpers.dart';
 import '../../../core/app_theme.dart';
@@ -6,6 +6,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../shared/negotiation/negotiations_screen.dart';
+import '../cart/cart_screen.dart';
 import '../farmer/farmer_store_screen.dart';
 import '../farmer/farmers_screen.dart';
 import '../orders/user_orders_screen.dart';
@@ -19,67 +20,171 @@ class UserHomeScreen extends StatefulWidget {
 }
 
 class _UserHomeScreenState extends State<UserHomeScreen> {
-  late Future<Map<String, dynamic>> _future = _load();
+  static const _fixedCategories = [
+    'Semua',
+    'Sayuran',
+    'Buah-buahan',
+    'Umbi-umbian',
+    'Rempah-rempah',
+    'Biji-bijian',
+    'Beras dan Serealia',
+    'Kacang-kacangan',
+    'Hasil Perkebunan',
+    'Hasil Peternakan',
+    'Hasil Perikanan',
+    'Hasil Olahan Pangan',
+    'Tanaman Pangan',
+    'Bumbu Dapur',
+    'Lainnya',
+  ];
 
-  Future<Map<String, dynamic>> _load() async {
+  late Future<Map<String, dynamic>> _future = _loadBase();
+  String _selectedCategory = 'Semua';
+  List<dynamic> _apiCategories = [];
+  List<dynamic> _products = [];
+  bool _loadingProducts = true;
+  String? _productsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+  }
+
+  Future<Map<String, dynamic>> _loadBase() async {
     final results = await Future.wait<dynamic>([
-      Api.profile().catchError((_) => <String, dynamic>{}),
-      Api.cart().catchError((_) => <String, dynamic>{}),
       Api.orders().catchError((_) => <dynamic>[]),
-      Api.productPage(
-        sort: 'newest',
-        limit: 8,
-      ).catchError((_) => <String, dynamic>{'products': <dynamic>[]}),
       Api.categories().catchError((_) => <dynamic>[]),
       Api.farmers().catchError((_) => <dynamic>[]),
+      Api.chats().catchError((_) => <dynamic>[]),
       Api.productPage(
         sort: 'price_asc',
         limit: 8,
       ).catchError((_) => <String, dynamic>{'products': <dynamic>[]}),
-      Api.chats().catchError((_) => <dynamic>[]),
     ]);
-    final user = Map<String, dynamic>.from(results[0]);
-    final cart = Map<String, dynamic>.from(results[1]);
-    final orders = List<dynamic>.from(results[2]);
-    final products = Map<String, dynamic>.from(results[3]);
-    final categories = List<dynamic>.from(results[4]);
-    final farmers = List<dynamic>.from(results[5]);
-    final recommended = Map<String, dynamic>.from(results[6]);
-    final chats = List<dynamic>.from(results[7]);
-    final latest = List<dynamic>.from(products['products'] ?? []);
-    final latestIds = latest.map((p) => '${p['id']}').toSet();
-    final recommendations = List<dynamic>.from(recommended['products'] ?? [])
-        .where((p) => !latestIds.contains('${p['id']}'))
-        .take(6)
-        .toList();
+    final orders = List<dynamic>.from(results[0]);
+    final categories = List<dynamic>.from(results[1]);
+    final farmers = List<dynamic>.from(results[2]);
+    final chats = List<dynamic>.from(results[3]);
+    final recommended = Map<String, dynamic>.from(results[4]);
     final unreadChat = chats.fold<int>(
       0,
       (sum, c) =>
           sum +
-          ((num.tryParse(
-                    '${Map<String, dynamic>.from(c)['unread_count'] ?? 0}',
-                  ) ??
+          (num.tryParse('${Map<String, dynamic>.from(c)['unread_count'] ?? 0}') ??
                   0)
-              .toInt()),
+              .toInt(),
     );
+    _apiCategories = categories;
     return {
-      'user': user,
-      'cart': cart,
-      'pending': orders
-          .where((o) => o['status']?.toString() == 'pending')
-          .length,
-      'name': user['nama'] ?? 'Pembeli',
-      'products': latest,
-      'recommended': recommendations,
+      'pending': orders.where((o) => o['status']?.toString() == 'pending').length,
       'categories': categories,
       'farmers': farmers.take(4).toList(),
       'unreadChat': unreadChat,
+      'recommended': List<dynamic>.from(recommended['products'] ?? []),
     };
   }
 
+  String _norm(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  int? _resolveCategoryId(String name) {
+    final target = _norm(name);
+    for (final raw in _apiCategories) {
+      final c = Map<String, dynamic>.from(raw);
+      final n = _norm('${c['nama_kategori'] ?? ''}');
+      if (n == target || n.contains(target) || target.contains(n)) {
+        return int.tryParse('${c['id']}');
+      }
+    }
+    return null;
+  }
+
+  bool _matchesCategory(Map<String, dynamic> product, String name) {
+    if (name == 'Semua') return true;
+    final target = _norm(name);
+    // try common category name fields
+    final candidates = [
+      product['nama_kategori'],
+      product['category_name'],
+      product['kategori'],
+      (product['category'] is Map) ? (product['category']['nama_kategori']) : null,
+      (product['category'] is Map) ? (product['category']['name']) : null,
+    ];
+    for (final c in candidates) {
+      final n = _norm('${c ?? ''}');
+      if (n.isEmpty) continue;
+      if (n == target || n.contains(target) || target.contains(n)) return true;
+    }
+    return false;
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() {
+      _loadingProducts = true;
+      _productsError = null;
+    });
+    try {
+      if (_selectedCategory != 'Semua' && _apiCategories.isEmpty) {
+        _apiCategories = await Api.categories().catchError((_) => <dynamic>[]);
+      }
+      final catId =
+          _selectedCategory == 'Semua' ? null : _resolveCategoryId(_selectedCategory);
+      final res = await Api.productPage(
+        sort: 'newest',
+        limit: _selectedCategory == 'Semua' ? 8 : 50,
+        categoryId: catId,
+      );
+      var items = List<dynamic>.from(res['products'] ?? []);
+      // Jika backend sudah menerima filter (catId), percaya hasilnya.
+      // Jika tidak (catId null karena nama tidak cocok dengan backend), filter client-side
+      // hanya jika produk membawa sinyal kategori agar tidak memalsukan hasil kosong.
+      if (_selectedCategory != 'Semua' && catId == null) {
+        final hasCategorySignal = items.any((p) {
+          final m = Map<String, dynamic>.from(p);
+          return [
+            m['nama_kategori'],
+            m['category_name'],
+            m['kategori'],
+            (m['category'] is Map) ? (m['category']['nama_kategori']) : null,
+          ].any((v) => '${v ?? ''}'.trim().isNotEmpty);
+        });
+        if (hasCategorySignal) {
+          items = items
+              .where(
+                (p) =>
+                    _matchesCategory(Map<String, dynamic>.from(p), _selectedCategory),
+              )
+              .toList();
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _products = items;
+        _loadingProducts = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _productsError = e.toString();
+        _loadingProducts = false;
+      });
+    }
+  }
+
   Future<void> _reload() async {
-    setState(() => _future = _load());
-    await CartCount.refresh();
+    setState(() => _future = _loadBase());
+    await _future;
+    await Future.wait([_loadProducts(), CartCount.refresh()]);
+  }
+
+  void _selectCategory(String name) {
+    if (_selectedCategory == name) return;
+    setState(() => _selectedCategory = name);
+    _loadProducts();
   }
 
   @override
@@ -100,42 +205,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           return RefreshIndicator(
             onRefresh: _reload,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                _greeting(l10n, data),
-                const SizedBox(height: 14),
-                _banner(l10n),
-                const SizedBox(height: 14),
-                _quickAccess(l10n),
-                const SizedBox(height: 18),
-                _categories(l10n, List<dynamic>.from(data['categories'])),
-                const SizedBox(height: 18),
-                SectionHeader(
-                  title: l10n.home_latestHarvest,
-                  actionLabel: l10n.home_viewAll,
-                  onAction: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SearchScreen()),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _products(List<dynamic>.from(data['products'])),
-                if ((data['recommended'] as List<dynamic>).isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  SectionHeader(
-                    title: l10n.home_recommended,
-                    actionLabel: l10n.home_viewAll,
-                    onAction: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SearchScreen()),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _products(List<dynamic>.from(data['recommended'])),
-                ],
-                const SizedBox(height: 14),
+                _searchAndActions(l10n, data['unreadChat'] as int? ?? 0),
+                const SizedBox(height: 16),
+                _categories(l10n),
+                const SizedBox(height: 16),
+                _productsSection(l10n, data),
+                const SizedBox(height: 20),
                 _pilihanPetani(l10n, List<dynamic>.from(data['farmers'])),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
                 _pendingOrders(data['pending'] as int),
               ],
             ),
@@ -145,227 +224,129 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     );
   }
 
-  Widget _greeting(AppLocalizations l10n, Map<String, dynamic> data) {
-    final user = Map<String, dynamic>.from(data['user'] ?? {});
-    final photo = user['profile_image']?.toString();
-    final name = '${user['nama'] ?? data['name'] ?? 'Pembeli'}';
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.darkGreen,
-        borderRadius: AppTheme.cardRadius,
-      ),
-      child: Row(
-        children: [
-          UserAvatar(imageUrl: photo, name: name, radius: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${l10n.home_greeting},',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 13,
-                  ),
-                ),
-                Text(
-                  name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  l10n.home_subtitle,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _banner(AppLocalizations l10n) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppTheme.primary,
-        borderRadius: AppTheme.cardRadius,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.gold.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.agriculture_outlined,
-                  color: AppTheme.gold,
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.home_bannerTitle,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l10n.home_bannerDesc,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
-            icon: const Icon(Icons.explore_outlined, size: 16),
-            label: Text(l10n.home_quickExplore),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.gold,
-              foregroundColor: AppTheme.primary,
-              minimumSize: const Size.fromHeight(36),
-              textStyle: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _quickAccess(AppLocalizations l10n) {
-    final items = [
-      _QuickAccessItem(
-        l10n.home_quickExplore,
-        Icons.storefront_outlined,
-        () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const SearchScreen()),
-        ),
-      ),
-      _QuickAccessItem(
-        l10n.home_quickFarmer,
-        Icons.person_search_outlined,
-        () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const FarmersScreen()),
-        ),
-      ),
-      _QuickAccessItem(
-        l10n.home_quickOrders,
-        Icons.receipt_long_outlined,
-        () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const UserOrdersScreen()),
-        ),
-      ),
-      _QuickAccessItem(
-        l10n.home_quickNegotiation,
-        Icons.handshake_outlined,
-        () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const NegotiationsScreen()),
-        ),
-      ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _searchAndActions(AppLocalizations l10n, int unreadChat) {
+    return Row(
       children: [
-        SectionHeader(
-          title: l10n.home_quickAccess,
-          actionLabel: null,
-          onAction: null,
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return Card(
-                child: InkWell(
-                  onTap: item.onTap,
-                  borderRadius: AppTheme.cardRadius,
-                  child: SizedBox(
-                    width: 88,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppTheme.primary.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            item.icon,
-                            color: AppTheme.primary,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          item.label,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
+        Expanded(
+          child: Container(
+            height: 46,
+            decoration: BoxDecoration(
+              color: AppTheme.softBackground,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            child: TextField(
+              textInputAction: TextInputAction.search,
+              onSubmitted: (query) {
+                final value = query.trim();
+                if (value.isEmpty) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SearchScreen(initialQuery: value),
                   ),
+                );
+              },
+              decoration: InputDecoration(
+                hintText: l10n.home_searchHint,
+                hintStyle: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 13,
                 ),
-              );
-            },
+                border: InputBorder.none,
+                isDense: true,
+                prefixIcon: const Icon(
+                  Icons.search_outlined,
+                  color: AppTheme.textSecondary,
+                  size: 20,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 32,
+                  minHeight: 32,
+                ),
+              ),
+              style: const TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _headerAction(
+          icon: Icons.shopping_cart_outlined,
+          tooltip: 'Keranjang',
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => CartScreen()),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _headerAction(
+          icon: Icons.chat_bubble_outline_rounded,
+          tooltip: 'Chat',
+          badgeCount: unreadChat,
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => NegotiationsScreen()),
           ),
         ),
       ],
     );
   }
 
-  Widget _categories(AppLocalizations l10n, List<dynamic> categories) {
-    if (categories.isEmpty) return const SizedBox.shrink();
+  Widget _headerAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+    int badgeCount = 0,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppTheme.softBackground,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox(
+            width: 46,
+            height: 46,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, color: AppTheme.primary, size: 22),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.darkGreen,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.softBackground, width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _categories(AppLocalizations l10n) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -374,60 +355,23 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           actionLabel: l10n.home_viewAll,
           onAction: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => const SearchScreen()),
+            MaterialPageRoute(builder: (_) => SearchScreen()),
           ),
         ),
         const SizedBox(height: 8),
         SizedBox(
-          height: 92,
+          height: 40,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemCount: _fixedCategories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
-              final c = Map<String, dynamic>.from(categories[index]);
-              final name = '${c['nama_kategori'] ?? ''}';
-              return InkWell(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SearchScreen(
-                      initialCategoryId: int.tryParse('${c['id']}'),
-                    ),
-                  ),
-                ),
-                borderRadius: AppTheme.radius,
-                child: SizedBox(
-                  width: 78,
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: 0.07),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          _categoryIcon(name),
-                          color: AppTheme.primary,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        name,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
+              final name = _fixedCategories[index];
+              final selected = _selectedCategory == name;
+              return _CategoryPill(
+                label: name,
+                selected: selected,
+                onTap: () => _selectCategory(name),
               );
             },
           ),
@@ -436,39 +380,107 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     );
   }
 
-  IconData _categoryIcon(String name) {
-    final n = name.toLowerCase();
-    if (n.contains('sayur')) return Icons.eco_outlined;
-    if (n.contains('buah')) return Icons.local_florist_outlined;
-    if (n.contains('beras') || n.contains('biji')) {
-      return Icons.rice_bowl_outlined;
-    }
-    if (n.contains('ternak') || n.contains('daging') || n.contains('telur')) {
-      return Icons.pets_outlined;
-    }
-    if (n.contains('ikan') || n.contains('perikanan')) {
-      return Icons.set_meal_outlined;
-    }
-    if (n.contains('umbi')) return Icons.grass_outlined;
-    return Icons.category_outlined;
+  Widget _productsSection(AppLocalizations l10n, Map<String, dynamic> data) {
+    final isAll = _selectedCategory == 'Semua';
+    final title = isAll ? l10n.home_latestHarvest : _selectedCategory;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionHeader(
+          title: title,
+          actionLabel: l10n.home_viewAll,
+          onAction: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SearchScreen(
+                initialCategoryId:
+                    isAll ? null : _resolveCategoryId(_selectedCategory),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: _buildProductsBody(isAll, data),
+        ),
+      ],
+    );
   }
 
-  Widget _products(List<dynamic> products) {
-    if (products.isEmpty) {
-      return const EmptyView(
-        icon: Icons.inventory_2_outlined,
-        title: 'Belum ada produk',
-        subtitle: 'Produk petani akan tampil di sini.',
+  Widget _buildProductsBody(bool isAll, Map<String, dynamic> data) {
+    if (_loadingProducts) {
+      return const Padding(
+        key: ValueKey('loading'),
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.primary),
+          ),
+        ),
       );
     }
+    if (_productsError != null) {
+      return Padding(
+        key: const ValueKey('error'),
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: ErrorView(error: _productsError!, onRetry: _loadProducts),
+      );
+    }
+    if (_products.isEmpty) {
+      return EmptyView(
+        key: const ValueKey('empty'),
+        icon: Icons.inventory_2_outlined,
+        title: isAll ? 'Belum ada produk' : 'Belum ada produk di kategori ini',
+        subtitle: isAll
+            ? 'Produk petani akan tampil di sini.'
+            : 'Coba pilih kategori lain atau lihat semua produk.',
+        actionLabel: isAll ? null : 'Lihat semua',
+        onAction: isAll ? null : () => _selectCategory('Semua'),
+      );
+    }
+
+    final latestIds = _products.map((p) => '${Map<String, dynamic>.from(p)['id']}').toSet();
+    final recommended = isAll
+        ? List<dynamic>.from(data['recommended'] ?? [])
+            .where((p) => !latestIds.contains('${Map<String, dynamic>.from(p)['id']}'))
+            .take(6)
+            .toList()
+        : <dynamic>[];
+
+    return Column(
+      key: ValueKey('products-$_selectedCategory-${_products.length}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _productsGrid(_products),
+        if (recommended.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          SectionHeader(
+            title: AppLocalizations.of(context).home_recommended,
+            actionLabel: AppLocalizations.of(context).home_viewAll,
+            onAction: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => SearchScreen()),
+            ),
+          ),
+          const SizedBox(height: 6),
+          _productsGrid(recommended),
+        ],
+      ],
+    );
+  }
+
+  Widget _productsGrid(List<dynamic> products) {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 0.86,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 0.88,
       ),
       itemCount: products.length,
       itemBuilder: (context, index) {
@@ -501,13 +513,13 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             MaterialPageRoute(builder: (_) => const FarmersScreen()),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         SizedBox(
-          height: 150,
+          height: 120,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: farmers.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
               final f = Map<String, dynamic>.from(farmers[index]);
               final id = int.tryParse('${f['id']}') ?? 0;
@@ -515,60 +527,40 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 child: InkWell(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => FarmerStoreScreen(farmerId: id),
-                    ),
+                    MaterialPageRoute(builder: (_) => FarmerStoreScreen(farmerId: id)),
                   ),
                   borderRadius: AppTheme.cardRadius,
                   child: SizedBox(
-                    width: 120,
+                    width: 100,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              UserAvatar(
-                                name: '${f['nama'] ?? 'Petani'}',
-                                radius: 28,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${f['nama'] ?? 'Petani'}',
+                        UserAvatar(name: '${f['nama'] ?? 'Petani'}', radius: 26),
+                        const SizedBox(height: 5),
+                        Text(
+                          '${f['nama'] ?? 'Petani'}',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(Icons.storefront_outlined, size: 12, color: AppTheme.textSecondary),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Lihat toko',
                                 style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 9,
+                                  color: AppTheme.primary,
+                                  fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.storefront_outlined,
-                                size: 16,
-                                color: AppTheme.textSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  'Lihat toko',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppTheme.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -585,10 +577,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   Widget _pendingOrders(int pending) => pending > 0
       ? Card(
           child: ListTile(
-            leading: const Icon(
-              Icons.schedule_outlined,
-              color: AppTheme.primary,
-            ),
+            leading: const Icon(Icons.schedule_outlined, color: AppTheme.primary),
             title: Text('$pending pesanan menunggu'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(
@@ -600,9 +589,49 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
       : const SizedBox.shrink();
 }
 
-class _QuickAccessItem {
+class _CategoryPill extends StatelessWidget {
   final String label;
-  final IconData icon;
+  final bool selected;
   final VoidCallback onTap;
-  _QuickAccessItem(this.label, this.icon, this.onTap);
+
+  const _CategoryPill({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Kategori $label',
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: selected ? AppTheme.primary : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: selected ? AppTheme.primary : AppTheme.border),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : AppTheme.textPrimary,
+                  height: 1.1,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
