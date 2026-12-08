@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 export const createOrderSchema = z.object({
-  alamat_pengiriman: z.string().min(5),
+  // Alamat kini opsional: checkout tidak lagi mewajibkan data alamat pembeli.
+  alamat_pengiriman: z.string().min(5).optional(),
   item_ids: z.array(z.coerce.number().int().positive()).optional(),
   shipping: z
     .array(

@@ -306,8 +306,12 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
     );
   }
 
-  void _navigate(WidgetBuilder builder) {
-    Navigator.push(context, MaterialPageRoute(builder: builder));
+  Future<void> _navigate(WidgetBuilder builder) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: builder),
+    );
+    if (changed == true && mounted) _reload();
   }
 }
 

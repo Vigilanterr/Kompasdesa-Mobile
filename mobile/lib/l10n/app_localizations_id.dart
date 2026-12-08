@@ -438,16 +438,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get checkout_paymentMethod => 'Metode pembayaran';
 
   @override
-  String get checkout_midtrans => 'Midtrans';
-
-  @override
-  String get checkout_midtransDesc => 'Bayar via transfer, VA, atau kartu';
-
-  @override
   String get checkout_subtotal => 'Subtotal produk';
 
   @override
-  String get checkout_serviceFee => 'Biaya layanan KompasDesa (0,5%)';
+  String get checkout_serviceFee => 'Biaya layanan KompasDesa (1%)';
 
   @override
   String get checkout_shippingCost => 'Biaya pengiriman';
@@ -471,10 +465,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get checkout_createAndPay => 'Buat pesanan & bayar';
-
-  @override
-  String get checkout_addressMin =>
-      'Alamat pengiriman wajib diisi (min. 5 karakter)';
 
   @override
   String get checkout_orderCreated => 'Pesanan berhasil dibuat';
@@ -516,9 +506,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get payment_total => 'Total pembayaran';
-
-  @override
-  String get payment_poweredBy => 'Pembayaran diproses aman melalui Midtrans';
 
   @override
   String get payment_loading => 'Memuat halaman pembayaran...';
@@ -601,9 +588,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get order_statusUpdated => 'Status diperbarui';
 
   @override
-  String get order_payNow => 'Bayar sekarang';
-
-  @override
   String get order_review => 'Beri ulasan';
 
   @override
@@ -628,9 +612,6 @@ class AppLocalizationsId extends AppLocalizations {
   String order_itemsCount(String count, String total) {
     return '$count item • $total';
   }
-
-  @override
-  String get order_status_pending => 'Menunggu';
 
   @override
   String get order_status_confirmed => 'Dikonfirmasi';
@@ -711,16 +692,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get profile_dataDiri => 'Data diri';
 
   @override
-  String get profile_mainAddress => 'Alamat utama';
-
-  @override
   String get profile_language => 'Bahasa aplikasi';
 
   @override
   String get profile_notifications => 'Notifikasi';
-
-  @override
-  String get profile_noAddress => 'Belum diisi';
 
   @override
   String get profile_save => 'Simpan profil';

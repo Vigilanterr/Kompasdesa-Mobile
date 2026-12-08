@@ -55,7 +55,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _description.text = '${product?['deskripsi'] ?? ''}';
     _price.text = product?['harga']?.toString() ?? '';
     _stock.text = product?['stok']?.toString() ?? '';
-    _unit = product?['satuan']?.toString() ?? 'kg';
+    final savedUnit = product?['satuan']?.toString() ?? 'kg';
+    _unit = _units.contains(savedUnit) ? savedUnit : 'kg';
     _photo.text = product?['foto_produk']?.toString() ?? '';
     _weight.text = product?['berat_gram']?.toString() ?? '';
     _minPrice.text = product?['min_price']?.toString() ?? '';
@@ -63,10 +64,22 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _fixedPrice.text = product?['fixed_price']?.toString() ?? '';
     _minWeight.text = product?['min_weight_for_nego']?.toString() ?? '';
     _location.text = product?['lokasi']?.toString() ?? '';
-    _quality = product?['quality']?.toString();
-    _isPublished = product?['is_published'] != false;
+    const qualities = [
+      'Premium',
+      'Grade A',
+      'Grade B',
+      'Standar',
+      'Organik',
+    ];
+    final savedQuality = product?['quality']?.toString();
+    _quality = qualities.contains(savedQuality) ? savedQuality : null;
+    final published = product?['is_published'];
+    _isPublished = published == null
+        ? true
+        : published == true || published == 1 || published.toString() == '1';
     _categoryId = int.tryParse('${product?['category_id'] ?? ''}');
-    _status = product?['status']?.toString() ?? 'ready';
+    final savedStatus = product?['status']?.toString() ?? 'ready';
+    _status = savedStatus == 'sold_out' ? 'sold_out' : 'ready';
     _loadCategories();
   }
 
@@ -76,9 +89,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       if (!mounted) return;
       setState(() {
         _categories = list;
-        _categoryId ??= int.tryParse(
-          '${list.isNotEmpty ? list.first['id'] : ''}',
-        );
+        final categoryIds = list
+            .map((category) => int.tryParse('${category['id']}'))
+            .whereType<int>()
+            .toSet();
+        if (_categoryId == null || !categoryIds.contains(_categoryId)) {
+          _categoryId = list.isEmpty
+              ? null
+              : int.tryParse('${list.first['id']}');
+        }
         _loading = false;
       });
     } catch (_) {

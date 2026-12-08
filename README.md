@@ -82,7 +82,7 @@ Aplikasi punya dua peran pengguna:
 | **Auth** | JSON Web Token (`jsonwebtoken`), `bcrypt` |
 | **Validasi** | Zod |
 | **Dokumentasi** | Swagger (`swagger-jsdoc`, `swagger-ui-express`) |
-| **Pembayaran** | Midtrans Snap *(sedang dikembangkan)* |
+| **Pembayaran** | Tanpa pembayaran online (checkout langsung membuat pesanan) |
 
 ---
 
@@ -97,8 +97,8 @@ Aplikasi punya dua peran pengguna:
 └──────────────────────┘                            └────────────┬─────────────┘
                                                                  │
                                                                  ▼
-                                                          Midtrans Snap API
-                                                        (integrasi pembayaran)
+                                                          Pemesanan langsung
+                                                        (tanpa payment gateway)
 ```
 
 **Alur request di backend:**
@@ -117,7 +117,7 @@ Aplikasi punya dua peran pengguna:
 │       ├── controllers/         # Logika bisnis tiap resource
 │       ├── middleware/          # Auth JWT, role guard, error handler
 │       ├── routes/              # Definisi endpoint
-│       ├── services/            # Integrasi pihak ketiga (Midtrans)
+│       ├── services/            # Integrasi pihak ketiga
 │       ├── types/               # Deklarasi tipe tambahan Express
 │       ├── validations/         # Skema Zod
 │       └── index.ts             # Entry point server
@@ -227,9 +227,7 @@ DATABASE_URL=postgresql://postgres:password@localhost:5432/kompasdesa
 # Auth
 JWT_SECRET=ganti_dengan_string_acak_yang_panjang
 
-# Midtrans (opsional, untuk fitur pembayaran)
-MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxxxxxxxxx
-MIDTRANS_IS_PRODUCTION=false
+JWT_SECRET=ganti_dengan_string_acak_yang_panjang
 ```
 
 | Variabel | Wajib | Keterangan |
@@ -239,8 +237,6 @@ MIDTRANS_IS_PRODUCTION=false
 | `API_URL` | ❌ | URL server production untuk Swagger |
 | `DATABASE_URL` | ✅ | Connection string PostgreSQL |
 | `JWT_SECRET` | ✅ | Secret untuk menandatangani token JWT (berlaku 7 hari) |
-| `MIDTRANS_SERVER_KEY` | ❌ | Server key Midtrans |
-| `MIDTRANS_IS_PRODUCTION` | ❌ | `true` untuk mode production Midtrans |
 
 > ⚠️ File `.env` sudah masuk `.gitignore`. Jangan pernah commit kredensial ke repository.
 
@@ -392,7 +388,7 @@ users ─┬──< products >── categories
 - [x] Manajemen status pesanan
 - [x] Dashboard petani & pembeli
 - [x] Dokumentasi Swagger
-- [ ] Integrasi pembayaran Midtrans Snap (service sudah ada, route belum diaktifkan)
+- [x] Checkout langsung membuat pesanan tanpa payment gateway
 - [ ] Upload foto produk ke Cloudinary
 - [ ] Script migrasi otomatis (`npm run migrate`)
 - [ ] Unit & integration testing

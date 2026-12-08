@@ -342,3 +342,16 @@ class _PageContent extends StatelessWidget {
     );
   }
 }
+
+
+
+// Task Memperbaiki kesuluruhan UI di Aktor Pembeli
+// 1. Halaman Beranda : 
+// - Banner yang di navbar hapus, banner panen segar langsung dari petani hapus aja jadi navbar search bar dan juga keranjang aja kayak toko pedia, dan akses cepat hapuis aja jadi navbar bawhnya lgsg kategori simple aje
+// - Detail Komoditas, hilangkan ajukan negoasiasi di halaman tsb karena negosiasi hanya di chat dan juga tombol beli langsung dan tambah keranjangnya di flex jadi ngikut walau di scroll tidak stay dan juga ada kayak lainya di toko ini tapi dia bisa geser ke kanan dan ada tombol lihat semua yang lgsg di arahkan ke toko petaninya dan posisinya di atas ulasan dan juga ketika tambah ke keranjang ada pop up mncul gitu kayak berhasil dimasukan ke keranjang terus show beberapa produk dari petani lain kayak cocok buat kamu juga nih intinmyta kyk tokped trs jg ada button cek keranjang biar bs langsung ke keranjangnye
+// - Halaman keranjang, perbaiki ui nya kayak di pisah ini dari petani mana dan bisa select productnya gak ux banget nih terus juga tombol buat pesanan nya gak gitu harusnya di bawah yg kayak tokopedia gitu dah sebagus itu kurang lebiih dan juga di halaman keranjang masi ada kaya recom,ended produk kaya mungkin kamu suka ini juga 
+// - Halaman checkout, posisi layoutnya paling atas tuh ada alamat pengiriman jadi disitu bisa input alamat dan ketika di klik bisa milih alamat anjir kayak bisa add address jadi bisa ke banyak alamat gitu pengiriman nya, dan ketika di add ada nama penerima, nomor hp, alamat lengklap dan kayak live google mapsnya gitu lu sesuain dah jadi kalau di cari misal cipayung ada titik nya gitu sesuai alamat coba mungkin ada api key nya dan juga ada catatan untuk kurir, kan ada 2 opsi mau ambil sendiri atau pengiriman nah kalau ambil sendiri yaudah gk ush input alamat, sesuaikan aja dah alurnya pokonya harus ux banget lu jgn batu
+// - Halaman profile berarti di sesuaikan lah ya kaya alamat utamanya bisa di tambah" dll intinya miripin ui tokopedia di halaman profilenya 
+
+// DARI SINI PLS BANGET GUA MOHON UNTUK DI SELESAIKAN SEBAGUS MUNGKIN DAN SE UX MUNGKIN INI UDAH TENGGAT BGT KALAU PERLU BIAR AI NYA AKURAT DAN SESUAI KEMAUAN GUA KAYAK DI BUAT AGENTS.MD TERUS PHASE 1 2 3 LU KASI TUTORIALNYA AJE INTIYNYA REFRENSEI UI TOKOPEDIA APP SEBAGUS ITU JUGA ANJIR INI UDH MEOPET BGET ASLI
+// INTINYA DI ANALISA DULU SELURUH FILENYA BIAR SESUAI DAN TIDAK ADA MISKOM DAN UNTUK BACKEND JUGAU DAH PAKE ENDPOINT DI DEPLOTY JADI KALAU ADA PERRUBAHAN COM,MIT DAN PUSH YANG JELASD DENGAN PESAN YUANG JELAS DAN JUGA AKUN GUA VIGILANTERR BIAR AI GAK UIKUT BERKONJTRIBUSI

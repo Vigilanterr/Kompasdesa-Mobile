@@ -902,18 +902,6 @@ abstract class AppLocalizations {
   /// **'Metode pembayaran'**
   String get checkout_paymentMethod;
 
-  /// No description provided for @checkout_midtrans.
-  ///
-  /// In id, this message translates to:
-  /// **'Midtrans'**
-  String get checkout_midtrans;
-
-  /// No description provided for @checkout_midtransDesc.
-  ///
-  /// In id, this message translates to:
-  /// **'Bayar via transfer, VA, atau kartu'**
-  String get checkout_midtransDesc;
-
   /// No description provided for @checkout_subtotal.
   ///
   /// In id, this message translates to:
@@ -923,7 +911,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkout_serviceFee.
   ///
   /// In id, this message translates to:
-  /// **'Biaya layanan KompasDesa (0,5%)'**
+  /// **'Biaya layanan KompasDesa (1%)'**
   String get checkout_serviceFee;
 
   /// No description provided for @checkout_shippingCost.
@@ -967,12 +955,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Buat pesanan & bayar'**
   String get checkout_createAndPay;
-
-  /// No description provided for @checkout_addressMin.
-  ///
-  /// In id, this message translates to:
-  /// **'Alamat pengiriman wajib diisi (min. 5 karakter)'**
-  String get checkout_addressMin;
 
   /// No description provided for @checkout_orderCreated.
   ///
@@ -1051,12 +1033,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Total pembayaran'**
   String get payment_total;
-
-  /// No description provided for @payment_poweredBy.
-  ///
-  /// In id, this message translates to:
-  /// **'Pembayaran diproses aman melalui Midtrans'**
-  String get payment_poweredBy;
 
   /// No description provided for @payment_loading.
   ///
@@ -1214,12 +1190,6 @@ abstract class AppLocalizations {
   /// **'Status diperbarui'**
   String get order_statusUpdated;
 
-  /// No description provided for @order_payNow.
-  ///
-  /// In id, this message translates to:
-  /// **'Bayar sekarang'**
-  String get order_payNow;
-
   /// No description provided for @order_review.
   ///
   /// In id, this message translates to:
@@ -1255,12 +1225,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'{count} item • {total}'**
   String order_itemsCount(String count, String total);
-
-  /// No description provided for @order_status_pending.
-  ///
-  /// In id, this message translates to:
-  /// **'Menunggu'**
-  String get order_status_pending;
 
   /// No description provided for @order_status_confirmed.
   ///
@@ -1412,12 +1376,6 @@ abstract class AppLocalizations {
   /// **'Data diri'**
   String get profile_dataDiri;
 
-  /// No description provided for @profile_mainAddress.
-  ///
-  /// In id, this message translates to:
-  /// **'Alamat utama'**
-  String get profile_mainAddress;
-
   /// No description provided for @profile_language.
   ///
   /// In id, this message translates to:
@@ -1429,12 +1387,6 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Notifikasi'**
   String get profile_notifications;
-
-  /// No description provided for @profile_noAddress.
-  ///
-  /// In id, this message translates to:
-  /// **'Belum diisi'**
-  String get profile_noAddress;
 
   /// No description provided for @profile_save.
   ///

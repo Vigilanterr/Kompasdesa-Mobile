@@ -49,20 +49,16 @@ class _HarvestCalendarScreenState extends State<HarvestCalendarScreen> {
 
   Future<Map<String, dynamic>> _load() async {
     final user = await Api.savedUser;
-    final farmerId = int.tryParse('${user?['id']}') ?? 0;
-    final results = await Future.wait([
-      Api.harvestSchedules(farmerId).catchError((_) => <dynamic>[]),
-      Api.products().catchError((_) => <dynamic>[]),
+    final farmerId = int.tryParse('${user?['id']}');
+    if (farmerId == null || farmerId <= 0) {
+      throw const ApiException('Data akun petani tidak ditemukan. Silakan masuk kembali.');
+    }
+    final results = await Future.wait<dynamic>([
+      Api.harvestSchedules(farmerId),
+      Api.farmerProducts(farmerId),
     ]);
     final schedules = List<dynamic>.from(results[0]);
-    final allProducts = List<dynamic>.from(results[1]);
-    final products = allProducts
-        .where(
-          (p) =>
-              Map<String, dynamic>.from(p)['farmer_id']?.toString() ==
-              '$farmerId',
-        )
-        .toList();
+    final products = List<dynamic>.from(results[1]);
     _productCache = products;
     return {'schedules': schedules, 'products': products, 'farmerId': farmerId};
   }

@@ -47,8 +47,6 @@ class _UserOrdersScreenState extends State<UserOrdersScreen> {
             children:
                 const [
                       ('all', 'Semua'),
-                      ('pending', 'Menunggu'),
-                      ('confirmed', 'Dikonfirmasi'),
                       ('processing', 'Diproses'),
                       ('shipped', 'Dikirim'),
                       ('completed', 'Selesai'),

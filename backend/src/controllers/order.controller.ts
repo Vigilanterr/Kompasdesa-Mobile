@@ -14,7 +14,10 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
   }
 
   const buyerId = req.user!.id;
-  const { alamat_pengiriman, item_ids } = parsed.data;
+  // Alamat tidak lagi wajib. Snapshot hanya disimpan bila memang dikirim
+  // (pelanggan lama); pesanan baru tanpa alamat tetap tersimpan dengan ''.
+  const { item_ids } = parsed.data;
+  const alamat_pengiriman = parsed.data.alamat_pengiriman ?? '';
   const client = await pool.connect();
 
   try {
@@ -169,7 +172,7 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
            shipping_weight_gram, shipping_origin_city_id, shipping_destination_city_id,
            total_harga, status
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'pending')
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'processing')
          RETURNING *`,
         [
           buyerId,
@@ -387,9 +390,9 @@ export const cancelOrder = async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    if (order.status !== 'pending') {
+    if (!['pending', 'confirmed', 'processing'].includes(order.status)) {
       await client.query('ROLLBACK');
-      res.status(400).json({ error: 'Hanya pesanan dengan status pending yang dapat dibatalkan' });
+      res.status(400).json({ error: 'Pesanan yang sudah dikirim atau selesai tidak dapat dibatalkan' });
       return;
     }
 

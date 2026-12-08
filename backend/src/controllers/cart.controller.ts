@@ -16,10 +16,12 @@ export const getCart = async (req: AuthRequest, res: Response) => {
     // Ambil semua item di keranjang beserta data produk
     const items = await pool.query(
       `SELECT ci.id, ci.product_id, ci.jumlah, ci.harga_satuan, ci.negotiation_id,
-              p.nama_produk, p.harga, p.stok, p.berat_gram, p.satuan, p.status,
+              p.nama_produk, p.harga, p.stok, p.berat_gram, p.satuan, p.status, p.foto_produk,
+              u.nama AS farmer_nama,
               COALESCE(ci.harga_satuan, p.harga) AS harga_efektif, p.farmer_id
        FROM cart_items ci
        JOIN products p ON ci.product_id = p.id
+       JOIN users u ON p.farmer_id = u.id
        WHERE ci.cart_id = $1
        ORDER BY ci.created_at DESC`,
       [cartId]

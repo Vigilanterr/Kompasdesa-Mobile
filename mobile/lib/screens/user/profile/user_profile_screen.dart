@@ -25,11 +25,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   late Future<Map<String, dynamic>> _future = _load();
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _address = TextEditingController();
 
   Future<Map<String, dynamic>> _load() async {
     final results = await Future.wait<dynamic>([
-      Api.profile(),
+      Api.profile().catchError((_) => <String, dynamic>{}),
       Api.orders().catchError((_) => <dynamic>[]),
     ]);
     final user = Map<String, dynamic>.from(results[0]);
@@ -38,7 +37,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       setState(() {
         _name.text = '${user['nama'] ?? ''}';
         _phone.text = '${user['no_hp'] ?? ''}';
-        _address.text = '${user['alamat'] ?? ''}';
       });
     }
     return {'user': user, 'orders': orders};
@@ -48,7 +46,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
-    _address.dispose();
     super.dispose();
   }
 
@@ -87,12 +84,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(labelText: l10n.profile_phone),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _address,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: l10n.profile_mainAddress),
-            ),
             const SizedBox(height: 18),
             FilledButton(
               onPressed: () async {
@@ -101,7 +92,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   () => Api.updateProfile({
                     'nama': _name.text.trim(),
                     'no_hp': _phone.text.trim(),
-                    'alamat': _address.text.trim(),
                   }),
                   success: l10n.profile_saved,
                 );
@@ -138,8 +128,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ListTile(
               title: Text(l10n.profile_language),
               subtitle: const Text('Indonesia'),
-              trailing:
-                  LocaleController.instance.locale.value.languageCode == 'id'
+              trailing: LocaleController.instance.locale.value.languageCode == 'id'
                   ? const Icon(Icons.check, color: AppTheme.primary)
                   : null,
               onTap: () async {
@@ -150,8 +139,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ListTile(
               title: Text(l10n.profile_language),
               subtitle: const Text('English'),
-              trailing:
-                  LocaleController.instance.locale.value.languageCode == 'en'
+              trailing: LocaleController.instance.locale.value.languageCode == 'en'
                   ? const Icon(Icons.check, color: AppTheme.primary)
                   : null,
               onTap: () async {
@@ -253,6 +241,68 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   ) {
     final email = '${user['email'] ?? ''}';
     final phone = '${user['no_hp'] ?? ''}';
+    final colChildren = <Widget>[
+      Text(
+        name,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ];
+    if (email.isNotEmpty) {
+      colChildren.add(const SizedBox(height: 3));
+      colChildren.add(
+        Text(
+          email,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppTheme.textSecondary,
+          ),
+        ),
+      );
+    }
+    if (phone.isNotEmpty) {
+      colChildren.add(const SizedBox(height: 3));
+      colChildren.add(
+        Text(
+          phone,
+          style: const TextStyle(
+            fontSize: 12,
+            color: AppTheme.textSecondary,
+          ),
+        ),
+      );
+    }
+    colChildren.add(const SizedBox(height: 6));
+    colChildren.add(
+      InkWell(
+        onTap: _openEdit,
+        borderRadius: AppTheme.radius,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.edit_outlined,
+                size: 14,
+                color: AppTheme.primary,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                l10n.profile_edit,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppTheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -285,62 +335,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (email.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      email,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                  if (phone.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      phone,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  InkWell(
-                    onTap: _openEdit,
-                    borderRadius: AppTheme.radius,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.edit_outlined,
-                            size: 14,
-                            color: AppTheme.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            l10n.profile_edit,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                children: colChildren,
               ),
             ),
           ],
@@ -351,7 +346,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   Widget _orderSummary(AppLocalizations l10n, List<dynamic> orders) {
     final statuses = [
-      ('pending', Icons.schedule_outlined, l10n.order_status_pending),
       ('processing', Icons.inventory_2_outlined, l10n.order_status_processing),
       ('shipped', Icons.local_shipping_outlined, l10n.order_status_shipped),
       ('completed', Icons.check_circle_outline, l10n.order_status_completed),
@@ -482,7 +476,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   Widget _settings(AppLocalizations l10n, Map<String, dynamic> user) {
-    final address = '${user['alamat'] ?? ''}'.trim();
     return Card(
       child: Column(
         children: [
@@ -491,21 +484,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             title: Text(l10n.profile_dataDiri),
             subtitle: Text(
               '${user['nama'] ?? ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: const Icon(Icons.chevron_right, size: 20),
-            onTap: _openEdit,
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(
-              Icons.location_on_outlined,
-              color: AppTheme.primary,
-            ),
-            title: Text(l10n.profile_mainAddress),
-            subtitle: Text(
-              address.isEmpty ? l10n.profile_noAddress : address,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

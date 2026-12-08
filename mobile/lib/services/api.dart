@@ -465,9 +465,8 @@ class Api {
   static Future<List<dynamic>> orders() async =>
       _list(_map(await _request('GET', '/orders'))['orders']);
 
-  static Future<List<dynamic>> checkout(
-    String address, {
-    List<int>? selectedCartItems,
+  static Future<List<dynamic>> checkout({
+    List<int>? itemIds,
     List<Map<String, dynamic>>? shipping,
   }) async {
     final orders = _list(
@@ -476,8 +475,7 @@ class Api {
           'POST',
           '/orders',
           body: {
-            'alamat_pengiriman': address,
-            if (selectedCartItems != null) 'item_ids': selectedCartItems,
+            if (itemIds != null) 'item_ids': itemIds,
             if (shipping != null) 'shipping': shipping,
           },
         ),
@@ -587,15 +585,9 @@ class Api {
   static Future<dynamic> markChatRead(int roomId) =>
       _request('PATCH', '/chats/$roomId/read');
 
-  // PAYMENT & DASHBOARD
-  static Future<dynamic> createPayment(int orderId) =>
-      _request('POST', '/payments', body: {'order_id': orderId});
-
-  static Future<Map<String, dynamic>> payment(int id) async =>
-      _map(_map(await _request('GET', '/payments/$id')));
-
-  static Future<Map<String, dynamic>> paymentByOrder(int orderId) async =>
-      _map(await _request('GET', '/payments/order/$orderId'));
+  // DASHBOARD
+  static Future<Map<String, dynamic>> farmerDashboard() async =>
+      _map(_map(await _request('GET', '/dashboard'))['dashboard']);
 
   // SHIPPING
   static Future<Map<String, dynamic>> shippingStatus() async =>
@@ -629,9 +621,6 @@ class Api {
 
   static Future<dynamic> savePickupAddress(Map<String, dynamic> body) =>
       _request('PUT', '/shipping/pickup-address', body: body);
-
-  static Future<Map<String, dynamic>> farmerDashboard() async =>
-      _map(_map(await _request('GET', '/dashboard'))['dashboard']);
 
   // REVIEWS
   static Future<dynamic> createReview({

@@ -69,18 +69,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (ok) _reload();
   }
 
-  Future<void> _pay() async {
-    try {
-      // Jika createPayment gagal (Midtrans belum config), lanjut ke detail pesanan
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => OrderDetailScreen(id: widget.id)),
-      );
-    } catch (e) {
-      if (mounted) showMessage(context, pesanError(e), error: true);
-    }
-  }
-
   Future<void> _review() async {
     final input = await showDialog<_ReviewInput>(
       context: context,
@@ -242,7 +230,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           : AppLocalizations.of(context).shipping_selfPickup,
                       if (order['shipping_courier'] != null)
                         '${order['shipping_courier']} ${order['shipping_service'] ?? ''}',
-                      '${order['alamat_pengiriman'] ?? '-'}',
+                      if ('${order['alamat_pengiriman'] ?? ''}'.trim().isNotEmpty)
+                        '${order['alamat_pengiriman']}',
                     ].join(' • '),
                   ),
                 ),
@@ -282,15 +271,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             );
           }
         } else {
-          if (status == 'pending') {
-            buttons.add(
-              FilledButton.icon(
-                onPressed: _pay,
-                icon: const Icon(Icons.payment_outlined),
-                label: Text(AppLocalizations.of(context).order_payNow),
-              ),
-            );
-            buttons.add(const SizedBox(height: 8));
+          // Pembeli: batalkan selama masih bisa (belum dikirim/selesai).
+          if (['pending', 'confirmed', 'processing'].contains(status)) {
             buttons.add(
               OutlinedButton.icon(
                 onPressed: _cancel,

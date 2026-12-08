@@ -439,16 +439,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkout_paymentMethod => 'Payment method';
 
   @override
-  String get checkout_midtrans => 'Midtrans';
-
-  @override
-  String get checkout_midtransDesc => 'Pay via bank transfer, VA, or card';
-
-  @override
   String get checkout_subtotal => 'Product subtotal';
 
   @override
-  String get checkout_serviceFee => 'KompasDesa service fee (0.5%)';
+  String get checkout_serviceFee => 'KompasDesa service fee (1%)';
 
   @override
   String get checkout_shippingCost => 'Shipping cost';
@@ -472,10 +466,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get checkout_createAndPay => 'Create order & pay';
-
-  @override
-  String get checkout_addressMin =>
-      'Shipping address is required (min. 5 characters)';
 
   @override
   String get checkout_orderCreated => 'Order created successfully';
@@ -518,9 +508,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get payment_total => 'Total payment';
-
-  @override
-  String get payment_poweredBy => 'Payment processed securely via Midtrans';
 
   @override
   String get payment_loading => 'Loading payment page...';
@@ -603,9 +590,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get order_statusUpdated => 'Status updated';
 
   @override
-  String get order_payNow => 'Pay now';
-
-  @override
   String get order_review => 'Leave a review';
 
   @override
@@ -630,9 +614,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String order_itemsCount(String count, String total) {
     return '$count items • $total';
   }
-
-  @override
-  String get order_status_pending => 'Pending';
 
   @override
   String get order_status_confirmed => 'Confirmed';
@@ -714,16 +695,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile_dataDiri => 'Personal data';
 
   @override
-  String get profile_mainAddress => 'Main address';
-
-  @override
   String get profile_language => 'App language';
 
   @override
   String get profile_notifications => 'Notifications';
-
-  @override
-  String get profile_noAddress => 'Not set';
 
   @override
   String get profile_save => 'Save profile';

@@ -5,7 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
 import '../../../widgets/shared/notification_button.dart';
-import '../../../screens/shared/chat/chat_detail_screen.dart';
+import '../../shared/chat/chat_detail_screen.dart';
 import '../cart/cart_screen.dart';
 import '../farmer/farmer_store_screen.dart';
 import '../checkout/checkout_screen.dart';
@@ -21,27 +21,10 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late Future<Map<String, dynamic>> _future = _load();
   final _qty = TextEditingController(text: '1');
-  final _price = TextEditingController();
-  final _message = TextEditingController();
-  Map<String, dynamic>? _product;
-
-  @override
-  void initState() {
-    super.initState();
-    _future.then((data) {
-      if (!mounted) return;
-      setState(() {
-        _product = Map<String, dynamic>.from(data['product']);
-        _price.text = '${_product?['harga'] ?? ''}';
-      });
-    });
-  }
 
   @override
   void dispose() {
     _qty.dispose();
-    _price.dispose();
-    _message.dispose();
     super.dispose();
   }
 
@@ -55,64 +38,89 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     setState(() => _future = _load());
   }
 
-  Future<void> _addToCart() async {
-    final qty = int.tryParse(_qty.text) ?? 1;
-    if (qty < 1) {
+  int? _validatedQuantity(Map<String, dynamic> product) {
+    final quantity = int.tryParse(_qty.text.trim());
+    if (quantity == null || quantity < 1) {
       showMessage(context, 'Jumlah minimal 1', error: true);
-      return;
+      return null;
     }
+    final stock = num.tryParse('${product['stok'] ?? ''}');
+    if (product['status']?.toString() == 'sold_out' ||
+        (stock != null && stock <= 0)) {
+      showMessage(context, 'Stok produk sedang habis', error: true);
+      return null;
+    }
+    if (stock != null && quantity > stock) {
+      showMessage(context, 'Jumlah melebihi stok yang tersedia', error: true);
+      return null;
+    }
+    return quantity;
+  }
+
+  Future<void> _addToCart(Map<String, dynamic> product) async {
+    final quantity = _validatedQuantity(product);
+    if (quantity == null) return;
     final ok = await runAction(
       context,
-      () => Api.addToCart(widget.id, qty),
+      () => Api.addToCart(widget.id, quantity),
       success: 'Masuk keranjang',
     );
     if (ok) _reload();
   }
 
-  Future<void> _negotiate() async {
-    final price = num.tryParse(_price.text.replaceAll(RegExp(r'[^0-9]'), ''));
-    final qty = num.tryParse(_qty.text);
-    if (price == null || price <= 0 || qty == null || qty < 1) {
-      showMessage(context, 'Harga dan jumlah wajib diisi', error: true);
-      return;
-    }
+  Future<void> _buyNow(Map<String, dynamic> product) async {
+    final quantity = _validatedQuantity(product);
+    if (quantity == null) return;
     try {
-      final result = await Api.createNegotiation(
-        productId: widget.id,
-        price: price,
-        quantity: qty,
-        message: _message.text.trim().isEmpty ? null : _message.text.trim(),
-      );
+      await Api.addToCart(widget.id, quantity);
+      final cart = await Api.cart();
+      final items = List<dynamic>.from(cart['items'] ?? []);
+      Map<String, dynamic>? selectedItem;
+
+      for (final raw in items) {
+        if (raw is! Map) continue;
+        final item = Map<String, dynamic>.from(raw);
+        final nestedProduct = item['product'] is Map
+            ? Map<String, dynamic>.from(item['product'] as Map)
+            : <String, dynamic>{};
+        final productId = int.tryParse(
+          '${item['product_id'] ?? item['produk_id'] ?? item['id_produk'] ?? nestedProduct['id'] ?? ''}',
+        );
+        if (productId == widget.id) {
+          selectedItem = item;
+          break;
+        }
+      }
+
       if (!mounted) return;
-      showMessage(context, 'Penawaran terkirim');
-      final response = result is Map
-          ? Map<String, dynamic>.from(result)
-          : <String, dynamic>{};
-      final negotiation = response['negotiation'] is Map
-          ? Map<String, dynamic>.from(response['negotiation'])
-          : response;
-      final roomId = int.tryParse('${negotiation['room_id']}');
-      if (roomId != null && mounted) {
+      final cartItemId = int.tryParse('${selectedItem?['id'] ?? ''}');
+      if (selectedItem == null || cartItemId == null) {
+        showMessage(
+          context,
+          'Produk masuk keranjang. Silakan pilih item tersebut untuk checkout.',
+        );
         await Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (_) => ChatDetailScreen(
-              roomId: roomId,
-              title: '${_product?['farmer_nama'] ?? 'Chat petani'}',
-              product: _product,
-            ),
-          ),
+          MaterialPageRoute(builder: (_) => const CartScreen()),
         );
+        return;
       }
-      _message.clear();
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => CheckoutScreen(selectedItems: [selectedItem!]),
+        ),
+      );
+      if (mounted) _reload();
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
     }
   }
 
-  Future<void> _openChat() async {
-    final farmerId = int.tryParse('${_product?['farmer_id']}');
-    if (farmerId == null) return;
+  Future<void> _openChat(Map<String, dynamic> product) async {
+    final farmerId = int.tryParse('${product['farmer_id']}');
+    if (farmerId == null || farmerId <= 0) return;
     try {
       final chat = await Api.startChatWithFarmer(farmerId);
       final roomId = int.tryParse('${chat['id']}');
@@ -122,12 +130,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         MaterialPageRoute(
           builder: (_) => ChatDetailScreen(
             roomId: roomId,
-            title: '${_product?['farmer_nama'] ?? 'Petani'}',
-            product: _product,
+            title: '${product['farmer_nama'] ?? 'Chat petani'}',
+            product: product,
           ),
         ),
       );
-      _reload();
+      if (mounted) _reload();
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
     }
@@ -161,6 +169,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         final reviewData = Map<String, dynamic>.from(snapshot.data!['reviews']);
         final reviews = List<dynamic>.from(reviewData['reviews']);
         final photo = product['foto_produk']?.toString();
+        final stock = num.tryParse('${product['stok'] ?? ''}');
+        final canPurchase = product['status']?.toString() != 'sold_out' &&
+            (stock == null || stock > 0);
         return RefreshIndicator(
           onRefresh: _reload,
           child: ListView(
@@ -176,8 +187,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: Image.network(
                             photo,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const _PhotoPlaceholder(),
+                            errorBuilder: (_, __, ___) => const _PhotoPlaceholder(),
                           ),
                         )
                       : const _PhotoPlaceholder(),
@@ -198,7 +208,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   StatusChip(status: product['status']?.toString()),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
                 rupiah(product['harga']),
                 style: const TextStyle(
@@ -214,7 +224,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   color: AppTheme.textSecondary,
                 ),
               ),
-              if (product['rating_rata_rata'] != null)
+              if (product['rating_rata_rata'] != null) ...[
+                const SizedBox(height: 6),
                 Row(
                   children: [
                     const Icon(Icons.star, color: AppTheme.gold, size: 16),
@@ -225,7 +236,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                   ],
                 ),
-              const SizedBox(height: 12),
+              ] else ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Belum ada rating',
+                  style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                ),
+              ],
+              const SizedBox(height: 10),
               Text(
                 '${product['deskripsi'] ?? 'Belum ada deskripsi.'}',
                 style: const TextStyle(
@@ -249,15 +267,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             MaterialPageRoute(
                               builder: (_) => FarmerStoreScreen(
                                 farmerId:
-                                    int.tryParse('${product['farmer_id']}') ??
-                                    0,
+                                    int.tryParse('${product['farmer_id']}') ?? 0,
                               ),
                             ),
                           ),
                           child: const Text('Lihat toko'),
                         ),
                         TextButton.icon(
-                          onPressed: _openChat,
+                          onPressed: () => _openChat(product),
                           icon: const Icon(Icons.chat_outlined, size: 16),
                           label: const Text('Chat'),
                         ),
@@ -266,7 +283,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               TextField(
                 controller: _qty,
                 keyboardType: TextInputType.number,
@@ -274,144 +291,103 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   labelText: 'Jumlah (${product['satuan'] ?? 'unit'})',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: _addToCart,
+                      onPressed: canPurchase ? () => _addToCart(product) : null,
                       icon: const Icon(Icons.shopping_cart_outlined),
-                      label: const Text('Tambah ke keranjang'),
+                      label: Text(canPurchase ? 'Tambah ke keranjang' : 'Stok habis'),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: FilledButton.tonal(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => CheckoutScreen(
-                            selectedItems: [
-                              {
-                                'id': product['id'],
-                                'nama_produk': product['nama_produk'],
-                                'harga': product['harga'],
-                                'satuan': product['satuan'],
-                                'farmer_id': product['farmer_id'],
-                                'jumlah': 1,
-                                'harga_efektif': product['harga'],
-                              }
-                            ],
-                          ),
-                        ),
-                      ),
+                      onPressed: canPurchase ? () => _buyNow(product) : null,
                       child: const Text('Beli sekarang'),
                     ),
                   ),
                 ],
               ),
-              const Divider(height: 32),
-              const Text(
-                'Ajukan negosiasi harga',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _price,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Harga penawaran per satuan',
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _message,
-                decoration: const InputDecoration(
-                  labelText: 'Pesan (opsional)',
-                ),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _negotiate,
-                icon: const Icon(Icons.handshake_outlined),
-                label: const Text('Kirim penawaran'),
-              ),
-              const SizedBox(height: 24),
+              const Divider(height: 24),
+              // Ulasan
               SectionHeader(title: 'Ulasan (${reviews.length})'),
               if (reviews.isEmpty)
                 const Text(
                   'Belum ada ulasan.',
                   style: TextStyle(color: AppTheme.textSecondary),
                 )
-              else
-                ...reviews.map((raw) {
-                  final r = Map<String, dynamic>.from(raw);
-                  final photos = List<dynamic>.from(r['foto_urls'] ?? []);
-                  return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.star,
-                                color: AppTheme.gold,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 4),
-                              Text('${r['rating'] ?? 0}/5'),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${r['buyer_nama'] ?? ''}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if ('${r['komentar'] ?? ''}'.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Text('${r['komentar']}'),
+              else ...reviews.map((raw) {
+                final r = Map<String, dynamic>.from(raw);
+                final photos = List<dynamic>.from(r['foto_urls'] ?? []);
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.star,
+                              color: AppTheme.gold,
+                              size: 16,
                             ),
-                          if (photos.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: photos
-                                    .map(
-                                      (url) => ClipRRect(
-                                        borderRadius: AppTheme.radius,
-                                        child: Image.network(
-                                          '$url',
-                                          width: 64,
-                                          height: 64,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Container(
-                                            width: 64,
-                                            height: 64,
-                                            color: AppTheme.softBackground,
-                                            child: const Icon(
-                                              Icons
-                                                  .image_not_supported_outlined,
-                                            ),
+                            const SizedBox(width: 4),
+                            Text('${r['rating'] ?? 0}/5'),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${r['buyer_nama'] ?? ''}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if ('${r['komentar'] ?? ''}'.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text('${r['komentar']}'),
+                          ),
+                        if (photos.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: photos
+                                  .map(
+                                    (url) => ClipRRect(
+                                      borderRadius: AppTheme.radius,
+                                      child: Image.network(
+                                        '$url',
+                                        width: 56,
+                                        height: 56,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          width: 56,
+                                          height: 56,
+                                          color: AppTheme.softBackground,
+                                          child: const Icon(
+                                            Icons
+                                                .image_not_supported_outlined,
                                           ),
                                         ),
                                       ),
-                                    )
-                                    .toList(),
-                              ),
+                                    ),
+                                  )
+                                  .toList(),
                             ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
-                  );
-                }),
+                  ),
+                );
+              }),
             ],
           ),
         );

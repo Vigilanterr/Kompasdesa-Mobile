@@ -18,9 +18,9 @@
  *         application/json:
  *           schema:
  *             type: object
- *             required: [alamat_pengiriman]
  *             properties:
- *               alamat_pengiriman: { type: string }
+ *               alamat_pengiriman: { type: string, description: 'Opsional, tidak lagi wajib' }
+ *               item_ids: { type: array, items: { type: integer } }
  *     responses:
  *       201:
  *         description: Pesanan berhasil dibuat

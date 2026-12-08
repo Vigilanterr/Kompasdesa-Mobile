@@ -236,8 +236,10 @@ export const swaggerSpec = {
       },
       CreateOrderInput: {
         type: 'object',
-        required: ['alamat_pengiriman'],
-        properties: { alamat_pengiriman: { type: 'string', minLength: 5, example: 'Jl. Merdeka No. 1, Desa Sukamaju' } },
+        properties: {
+          alamat_pengiriman: { type: 'string', example: '', description: 'Opsional, tidak lagi wajib' },
+          item_ids: { type: 'array', items: { type: 'integer' } },
+        },
       },
       UpdateOrderStatusInput: {
         type: 'object',

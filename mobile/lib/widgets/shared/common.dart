@@ -12,7 +12,7 @@ String statusLabel(String? status) {
   final en = LocaleController.instance.locale.value.languageCode == 'en';
   switch (status) {
     case 'pending':
-      return en ? 'Pending' : 'Menunggu';
+      return en ? 'Awaiting confirmation' : 'Menunggu Konfirmasi';
     case 'confirmed':
       return en ? 'Confirmed' : 'Dikonfirmasi';
     case 'processing':

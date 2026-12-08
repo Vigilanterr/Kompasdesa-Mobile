@@ -22,17 +22,11 @@ class _FarmerProductsScreenState extends State<FarmerProductsScreen> {
   Future<Map<String, dynamic>> _load() async {
     final user = await Api.savedUser;
     final farmerId = int.tryParse('${user?['id']}');
-    final products = farmerId == null
-        ? await Api.products().catchError((_) => <dynamic>[])
-        : await Api.products().catchError((_) => <dynamic>[]);
-    final filtered = products
-        .where(
-          (raw) =>
-              Map<String, dynamic>.from(raw)['farmer_id']?.toString() ==
-              '$farmerId',
-        )
-        .toList();
-    return {'list': filtered, 'farmerId': farmerId};
+    if (farmerId == null || farmerId <= 0) {
+      throw const ApiException('Data akun petani tidak ditemukan. Silakan masuk kembali.');
+    }
+    final products = await Api.farmerProducts(farmerId);
+    return {'list': products, 'farmerId': farmerId};
   }
 
   @override
@@ -171,8 +165,13 @@ class _FarmerProductsScreenState extends State<FarmerProductsScreen> {
     setState(() => _future = _load());
   }
 
-  void _navigate(WidgetBuilder builder) =>
-      Navigator.push(context, MaterialPageRoute(builder: builder));
+  Future<void> _navigate(WidgetBuilder builder) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: builder),
+    );
+    if (changed == true && mounted) _reload();
+  }
 
   Future<void> _toggleStatus(Map<String, dynamic> product) async {
     final id = int.tryParse('${product['id']}');
