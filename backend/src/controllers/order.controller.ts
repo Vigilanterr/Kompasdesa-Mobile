@@ -229,7 +229,14 @@ export const getOrderById = async (req: AuthRequest, res: Response) => {
 
   try {
     const [orderResult, itemsResult] = await Promise.all([
-      pool.query('SELECT * FROM orders WHERE id = $1', [orderId]),
+      pool.query(
+        `SELECT o.*, b.nama AS buyer_nama, f.nama AS farmer_nama
+         FROM orders o
+         JOIN users b ON o.buyer_id = b.id
+         JOIN users f ON o.farmer_id = f.id
+         WHERE o.id = $1`,
+        [orderId]
+      ),
       pool.query('SELECT * FROM order_items WHERE order_id = $1', [orderId]),
     ]);
 
@@ -274,7 +281,7 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    if (orderResult.rows[0].farmer_id !== req.user!.id) {
+    if (Number(orderResult.rows[0].farmer_id) !== Number(req.user!.id)) {
       res.status(403).json({ error: 'Hanya petani penjual yang dapat mengupdate status pesanan' });
       return;
     }
