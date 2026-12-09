@@ -86,7 +86,7 @@ export const updateHarvestSchedule = async (req: AuthRequest, res: Response) => 
       res.status(404).json({ error: 'Jadwal panen tidak ditemukan' });
       return;
     }
-    if (existing.rows[0].farmer_id !== farmerId) {
+    if (Number(existing.rows[0].farmer_id) !== Number(farmerId)) {
       await client.query('ROLLBACK');
       res.status(403).json({ error: 'Bukan jadwal milik Anda' });
       return;
@@ -153,7 +153,7 @@ export const deleteHarvestSchedule = async (req: AuthRequest, res: Response) => 
       res.status(404).json({ error: 'Jadwal panen tidak ditemukan' });
       return;
     }
-    if (existing.rows[0].farmer_id !== farmerId) {
+    if (Number(existing.rows[0].farmer_id) !== Number(farmerId)) {
       res.status(403).json({ error: 'Bukan jadwal milik Anda' });
       return;
     }

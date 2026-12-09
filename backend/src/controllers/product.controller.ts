@@ -241,7 +241,7 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
       res.status(404).json({ error: "Produk tidak ditemukan" });
       return;
     }
-    if (existing.rows[0].farmer_id !== req.user!.id) {
+    if (Number(existing.rows[0].farmer_id) !== Number(req.user!.id)) {
       res.status(403).json({ error: "Bukan produk milik Anda" });
       return;
     }
@@ -319,7 +319,7 @@ export const deleteProduct = async (req: AuthRequest, res: Response) => {
       res.status(404).json({ error: "Produk tidak ditemukan" });
       return;
     }
-    if (existing.rows[0].farmer_id !== req.user!.id) {
+    if (Number(existing.rows[0].farmer_id) !== Number(req.user!.id)) {
       res.status(403).json({ error: "Bukan produk milik Anda" });
       return;
     }
