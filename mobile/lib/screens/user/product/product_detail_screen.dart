@@ -21,6 +21,20 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late Future<Map<String, dynamic>> _future = _load();
   final _qty = TextEditingController(text: '1');
+  int _photoIndex = 0;
+
+  List<String> _productPhotos(Map<String, dynamic> product) {
+    final photos = <String>[];
+    final main = product['foto_produk']?.toString() ?? '';
+    if (main.isNotEmpty) photos.add(main);
+    final extra = product['foto_tambahan'];
+    if (extra is List) {
+      photos.addAll(
+        extra.map((e) => e.toString()).where((e) => e.isNotEmpty),
+      );
+    }
+    return photos;
+  }
 
   @override
   void dispose() {
@@ -168,7 +182,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         final product = Map<String, dynamic>.from(snapshot.data!['product']);
         final reviewData = Map<String, dynamic>.from(snapshot.data!['reviews']);
         final reviews = List<dynamic>.from(reviewData['reviews']);
-        final photo = product['foto_produk']?.toString();
+        final photos = _productPhotos(product);
+        final photo = photos.isEmpty
+            ? null
+            : photos[_photoIndex.clamp(0, photos.length - 1)];
         final stock = num.tryParse('${product['stok'] ?? ''}');
         final canPurchase = product['status']?.toString() != 'sold_out' &&
             (stock == null || stock > 0);
@@ -187,12 +204,46 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: Image.network(
                             photo,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const _PhotoPlaceholder(),
+                            errorBuilder: (_, _, _) => const _PhotoPlaceholder(),
                           ),
                         )
                       : const _PhotoPlaceholder(),
                 ),
               ),
+              if (photos.length > 1) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 62,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: photos.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final active = index == _photoIndex;
+                      return GestureDetector(
+                        onTap: () => setState(() => _photoIndex = index),
+                        child: Container(
+                          width: 62,
+                          decoration: BoxDecoration(
+                            borderRadius: AppTheme.radius,
+                            border: Border.all(
+                              color: active ? AppTheme.primary : AppTheme.border,
+                              width: active ? 2 : 1,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.network(
+                            photos[index],
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const _PhotoPlaceholder(),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -367,7 +418,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         width: 56,
                                         height: 56,
                                         fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) => Container(
+                                        errorBuilder: (_, _, _) => Container(
                                           width: 56,
                                           height: 56,
                                           color: AppTheme.softBackground,

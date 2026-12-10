@@ -94,6 +94,17 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     if (ok) _reload();
   }
 
+  Future<void> _changePhoto() async {
+    final base64 = await pickImageBase64(context);
+    if (base64 == null || !mounted) return;
+    final ok = await runAction(
+      context,
+      () => Api.uploadProfilePhoto(base64),
+      success: AppLocalizations.of(context).profile_photoUpdated,
+    );
+    if (ok) _reload();
+  }
+
   Future<void> _savePickup() async {
     final l10n = AppLocalizations.of(context);
     if (_pickupAddress.text.trim().length < 5 ||
@@ -168,7 +179,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     if (!confirmed) return;
     await Api.clearLocalSession();
     try {
-      if (const String.fromEnvironment('CLERK_PUBLISHABLE_KEY').isNotEmpty) {
+      if (const String.fromEnvironment('CLERK_PUBLISHABLE_KEY').isNotEmpty &&
+          mounted) {
         await clerk.ClerkAuth.of(context).signOut();
       }
     } catch (_) {}
@@ -248,10 +260,35 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            UserAvatar(
-              imageUrl: farmer['profile_image']?.toString(),
-              name: name,
-              radius: 30,
+            GestureDetector(
+              onTap: _changePhoto,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  UserAvatar(
+                    imageUrl: farmer['profile_image']?.toString(),
+                    name: name,
+                    radius: 30,
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.camera_alt_outlined,
+                        size: 12,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(width: 14),
             Expanded(

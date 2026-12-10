@@ -58,6 +58,7 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     berat_gram,
     satuan,
     foto_produk,
+    foto_tambahan = [],
     status = 'ready',
     min_price,
     max_price,
@@ -76,9 +77,9 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
     const result = await pool.query(
       `INSERT INTO products
          (farmer_id, category_id, nama_produk, deskripsi, harga, stok, berat_gram, satuan,
-          foto_produk, status, min_price, max_price, fixed_price, min_weight_for_nego,
+          foto_produk, foto_tambahan, status, min_price, max_price, fixed_price, min_weight_for_nego,
           quality, is_published, lokasi)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
        RETURNING *`,
       [
         req.user!.id,
@@ -90,6 +91,7 @@ export const createProduct = async (req: AuthRequest, res: Response) => {
         berat_gram ?? null,
         satuan,
         fotoUrl,
+        JSON.stringify(foto_tambahan),
         status,
         min_price ?? null,
         max_price ?? null,
@@ -258,6 +260,11 @@ export const updateProduct = async (req: AuthRequest, res: Response) => {
           : raw;
         setClauses.push(`foto_produk = $${values.length + 1}`);
         values.push(newFoto);
+      } else if (f === 'foto_tambahan') {
+        setClauses.push(`foto_tambahan = $${values.length + 1}`);
+        values.push(
+          JSON.stringify(bodyParsed.data.foto_tambahan ?? [])
+        );
       } else if (f === 'status') {
         const s = bodyParsed.data[f] as string;
         if (s !== 'ready' && s !== 'sold_out') {

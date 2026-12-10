@@ -1,4 +1,4 @@
-﻿-- 037_seed_buyer_categories
+-- 037_seed_buyer_categories
 INSERT INTO categories (nama_kategori, deskripsi) VALUES
   ('Semua', 'Semua komoditas'),
   ('Sayuran', 'Sayuran segar dari petani'),

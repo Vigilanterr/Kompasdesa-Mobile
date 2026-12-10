@@ -21,7 +21,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _description = TextEditingController();
   final _price = TextEditingController();
   final _stock = TextEditingController();
-  final _photo = TextEditingController();
+  final List<String> _photos = [];
   final _location = TextEditingController();
   int? _categoryId;
   String _unit = 'kg';
@@ -52,7 +52,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _stock.text = product?['stok']?.toString() ?? '';
     final savedUnit = product?['satuan']?.toString() ?? 'kg';
     _unit = _units.contains(savedUnit) ? savedUnit : 'kg';
-    _photo.text = product?['foto_produk']?.toString() ?? '';
+    final mainPhoto = product?['foto_produk']?.toString() ?? '';
+    if (mainPhoto.isNotEmpty) _photos.add(mainPhoto);
+    final extraPhotos = product?['foto_tambahan'];
+    if (extraPhotos is List) {
+      _photos.addAll(
+        extraPhotos.map((e) => e.toString()).where((e) => e.isNotEmpty),
+      );
+    }
     _location.text = product?['lokasi']?.toString() ?? '';
     const qualities = [
       'Premium',
@@ -101,20 +108,44 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _description.dispose();
     _price.dispose();
     _stock.dispose();
-    _photo.dispose();
     _location.dispose();
     super.dispose();
   }
 
   Future<void> _pickPhoto() async {
+    if (_photos.length >= 3) return;
     final base64 = await pickImageBase64(context);
     if (base64 == null) return;
     setState(() => _saving = true);
     try {
       final url = await Api.uploadProductPhoto(base64);
       if (!mounted) return;
-      _photo.text = url;
+      setState(() => _photos.add(url));
       showMessage(context, 'Foto berhasil diunggah');
+    } catch (e) {
+      if (mounted) showMessage(context, pesanError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final id = widget.id;
+    if (id == null) return;
+    final confirmed = await confirm(
+      context,
+      title: 'Hapus produk?',
+      message: '"${_name.text.trim()}" akan dihapus permanen.',
+      confirmLabel: 'Hapus',
+      danger: true,
+    );
+    if (!confirmed) return;
+    setState(() => _saving = true);
+    try {
+      await Api.deleteProduct(id);
+      if (!mounted) return;
+      showMessage(context, 'Produk dihapus');
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) showMessage(context, pesanError(e), error: true);
     } finally {
@@ -124,8 +155,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    if (_photo.text.trim().isEmpty) {
-      showMessage(context, 'Foto produk wajib diunggah', error: true);
+    if (_photos.isEmpty) {
+      showMessage(context, 'Minimal 1 foto produk wajib diunggah', error: true);
       return;
     }
     setState(() => _saving = true);
@@ -135,7 +166,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'harga': num.tryParse(_price.text.replaceAll(',', '.')) ?? 0,
       'stok': int.tryParse(_stock.text) ?? 0,
       'satuan': _unit,
-      'foto_produk': _photo.text.trim(),
+      'foto_produk': _photos.first,
+      'foto_tambahan': _photos.skip(1).toList(),
       'status': _status,
       'category_id': _categoryId,
       'is_published': _isPublished,
@@ -161,6 +193,93 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
+  Future<void> _removePhoto(int index) async {
+    setState(() => _photos.removeAt(index));
+  }
+
+  Widget _photoTile(int index) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          ClipRRect(
+            borderRadius: AppTheme.radius,
+            child: Image.network(
+              _photos[index],
+              width: 92,
+              height: 92,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _photoPlaceholder(),
+            ),
+          ),
+          if (index == 0)
+            Positioned(
+              bottom: 4,
+              left: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text(
+                  'Utama',
+                  style: TextStyle(color: Colors.white, fontSize: 8),
+                ),
+              ),
+            ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: GestureDetector(
+              onTap: _saving ? null : () => _removePhoto(index),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.close,
+                  size: 16,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+
+  Widget _addPhotoTile() => GestureDetector(
+        onTap: _saving ? null : _pickPhoto,
+        child: Container(
+          width: 92,
+          height: 92,
+          decoration: BoxDecoration(
+            color: AppTheme.softBackground,
+            borderRadius: AppTheme.radius,
+            border: Border.all(
+              color: AppTheme.border,
+              style: BorderStyle.solid,
+              width: 1,
+            ),
+          ),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_a_photo_outlined, size: 26, color: AppTheme.primary),
+              SizedBox(height: 6),
+              Text('Tambah', style: TextStyle(fontSize: 11, color: AppTheme.primary)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _photoPlaceholder() => Container(
+        width: 92,
+        height: 92,
+        color: AppTheme.softBackground,
+        child: const Icon(Icons.image_not_supported_outlined, color: AppTheme.textSecondary),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -173,42 +292,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                GestureDetector(
-                  onTap: _pickPhoto,
-                  child: Container(
-                    height: 150,
-                    decoration: BoxDecoration(
-                      color: AppTheme.softBackground,
-                      borderRadius: AppTheme.cardRadius,
-                      border: Border.all(color: AppTheme.border),
-                      image: _photo.text.isNotEmpty
-                          ? DecorationImage(
-                              image: NetworkImage(_photo.text),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: _photo.text.isEmpty
-                        ? const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.add_a_photo_outlined,
-                                size: 34,
-                                color: AppTheme.primary,
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Tap untuk unggah foto produk',
-                                style: TextStyle(
-                                  color: AppTheme.textSecondary,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          )
-                        : null,
-                  ),
+                const SizedBox(height: 16),
+                Text(
+                  'Foto produk (maks 3)',
+                  style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ...List.generate(_photos.length, (i) => _photoTile(i)),
+                    if (_photos.length < 3) _addPhotoTile(),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int>(
@@ -328,7 +424,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     helperText: 'Kosongkan untuk memakai lokasi toko',
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Tampilkan ke pembeli'),
+                  subtitle: Text(
+                    _isPublished
+                        ? 'Produk tampil di beranda pembeli'
+                        : 'Produk disembunyikan dari pembeli',
+                  ),
+                  value: _isPublished,
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _isPublished = value),
+                ),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -345,6 +455,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                         : const Text('Simpan produk'),
                   ),
                 ),
+                if (widget.id != null) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _saving || _loading ? null : _delete,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Hapus produk'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFC0392B),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
