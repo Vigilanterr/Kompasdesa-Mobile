@@ -82,7 +82,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   Future<void> _loadCategories() async {
     try {
-      final list = await Api.categories();
+      final list = (await Api.categories())
+          .where((c) => '${c['nama_kategori']}'.toLowerCase() != 'semua')
+          .toList();
       if (!mounted) return;
       setState(() {
         _categories = list;

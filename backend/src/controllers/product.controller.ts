@@ -135,6 +135,15 @@ export const getProducts = async (req: Request, res: Response) => {
   add(q.status, (p) => `p.status = $${p}`);
   const schema = await hasSchema();
   if (schema.isPublished) conditions.push('p.is_published = TRUE');
+  if (q.location) {
+    params.push(q.location);
+    const p = params.length;
+    conditions.push(
+      schema.farmerProfiles
+        ? `COALESCE(NULLIF(fp.lokasi, ''), u.alamat, '') ILIKE '%' || $${p} || '%'`
+        : `COALESCE(u.alamat, '') ILIKE '%' || $${p} || '%'`
+    );
+  }
 
   const supportsRating = schema.rating;
   if (supportsRating && q.min_rating !== undefined) add(q.min_rating, (p) => `p.rating >= $${p}`);

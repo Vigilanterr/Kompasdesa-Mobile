@@ -17,7 +17,7 @@ export const getCart = async (req: AuthRequest, res: Response) => {
     const items = await pool.query(
       `SELECT ci.id, ci.product_id, ci.jumlah, ci.harga_satuan, ci.negotiation_id,
               p.nama_produk, p.harga, p.stok, p.berat_gram, p.satuan, p.status, p.foto_produk,
-              u.nama AS farmer_nama,
+              u.nama AS farmer_nama, u.profile_image AS farmer_photo,
               COALESCE(ci.harga_satuan, p.harga) AS harga_efektif, p.farmer_id
        FROM cart_items ci
        JOIN products p ON ci.product_id = p.id
