@@ -236,7 +236,14 @@ class Api {
     Map<String, dynamic> data,
   ) async {
     final raw = await _request('PUT', '/users/profile', body: data);
-    return _map(raw);
+    final updated = _map(_map(raw)['user'] ?? raw);
+    // Sinkronkan cache lokal agar avatar di shell/drawer ikut berubah.
+    final current = await savedUser;
+    if (current != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user', jsonEncode({...current, ...updated}));
+    }
+    return updated;
   }
 
   // ponytail: upload langsung ke preset unsigned Cloudinary, add when backend env bisa di-set di Vercel.

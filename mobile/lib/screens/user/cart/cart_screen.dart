@@ -120,6 +120,7 @@ class _CartScreenState extends State<CartScreen> {
             final g = <String, dynamic>{
               'farmer_id': farmerId,
               'farmer_name': name,
+              'farmer_photo': item['farmer_photo']?.toString(),
               'items': <Map<String, dynamic>>[],
             };
             byFarmer[farmerId] = g;
@@ -215,13 +216,27 @@ class _CartScreenState extends State<CartScreen> {
                 _toggleFarmerItems(groupItems, value ?? false);
               },
             ),
-            title: Text(
-              'Toko ${group['farmer_name']}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-                color: AppTheme.primary,
-              ),
+            title: Row(
+              children: [
+                UserAvatar(
+                  imageUrl: group['farmer_photo']?.toString(),
+                  name: '${group['farmer_name'] ?? 'Petani'}',
+                  radius: 14,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Toko ${group['farmer_name']}',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: AppTheme.primary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
             subtitle: Text(
               '${group['items'].length} produk',

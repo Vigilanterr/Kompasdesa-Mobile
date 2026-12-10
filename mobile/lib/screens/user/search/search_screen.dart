@@ -140,7 +140,7 @@ class _SearchScreenState extends State<SearchScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: _categories.length + 1,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return FilterChip(
@@ -262,17 +262,18 @@ class _FilterSheetState extends State<_FilterSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      left: 16,
-      right: 16,
-      top: 16,
-      bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+  Widget build(BuildContext context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         const Text(
           'Filter & urutan',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
@@ -369,7 +370,8 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
           ],
         ),
-      ],
+        ],
+      ),
     ),
   );
 }

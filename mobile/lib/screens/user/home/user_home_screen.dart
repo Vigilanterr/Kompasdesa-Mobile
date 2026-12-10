@@ -5,7 +5,7 @@ import '../../../core/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../services/api.dart';
 import '../../../widgets/shared/common.dart';
-import '../../shared/negotiation/negotiations_screen.dart';
+import '../../shared/chat/chats_screen.dart';
 import '../cart/cart_screen.dart';
 import '../farmer/farmer_store_screen.dart';
 import '../farmer/farmers_screen.dart';
@@ -286,7 +286,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           badgeCount: unreadChat,
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => NegotiationsScreen()),
+            MaterialPageRoute(builder: (_) => const ChatsScreen()),
           ),
         ),
       ],

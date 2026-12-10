@@ -189,11 +189,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         final stock = num.tryParse('${product['stok'] ?? ''}');
         final canPurchase = product['status']?.toString() != 'sold_out' &&
             (stock == null || stock > 0);
-        return RefreshIndicator(
-          onRefresh: _reload,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+        return Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _reload,
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
               ClipRRect(
                 borderRadius: AppTheme.cardRadius,
                 child: AspectRatio(
@@ -305,29 +308,74 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               if (product['farmer_nama'] != null) ...[
                 const SizedBox(height: 12),
                 Card(
-                  child: ListTile(
-                    leading: UserAvatar(name: '${product['farmer_nama']}'),
-                    title: Text('${product['farmer_nama']}'),
-                    subtitle: const Text('Petani'),
-                    trailing: Column(
-                      mainAxisSize: MainAxisSize.min,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        TextButton(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => FarmerStoreScreen(
-                                farmerId:
-                                    int.tryParse('${product['farmer_id']}') ?? 0,
+                        Row(
+                          children: [
+                            UserAvatar(
+                              name: '${product['farmer_nama'] ?? 'Petani'}',
+                              radius: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${product['farmer_nama'] ?? 'Petani'}',
+                                    style: const TextStyle(fontWeight: FontWeight.w800),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Petani',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                          child: const Text('Lihat toko'),
+                          ],
                         ),
-                        TextButton.icon(
-                          onPressed: () => _openChat(product),
-                          icon: const Icon(Icons.chat_outlined, size: 16),
-                          label: const Text('Chat'),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(40),
+                                ),
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => FarmerStoreScreen(
+                                      farmerId:
+                                          int.tryParse('${product['farmer_id']}') ?? 0,
+                                    ),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.store_outlined, size: 18),
+                                label: const Text('Lihat toko'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FilledButton.tonalIcon(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(40),
+                                ),
+                                onPressed: () => _openChat(product),
+                                icon: const Icon(Icons.chat_outlined, size: 18),
+                                label: const Text('Chat'),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -341,25 +389,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 decoration: InputDecoration(
                   labelText: 'Jumlah (${product['satuan'] ?? 'unit'})',
                 ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: canPurchase ? () => _addToCart(product) : null,
-                      icon: const Icon(Icons.shopping_cart_outlined),
-                      label: Text(canPurchase ? 'Tambah ke keranjang' : 'Stok habis'),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: FilledButton.tonal(
-                      onPressed: canPurchase ? () => _buyNow(product) : null,
-                      child: const Text('Beli sekarang'),
-                    ),
-                  ),
-                ],
               ),
               const Divider(height: 24),
               // Ulasan
@@ -439,8 +468,39 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 );
               }),
-            ],
-          ),
+                  ],
+                ),
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: canPurchase ? () => _addToCart(product) : null,
+                        icon: const Icon(Icons.shopping_cart_outlined),
+                        label: Text(
+                          canPurchase ? 'Tambah ke keranjang' : 'Stok habis',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: canPurchase ? () => _buyNow(product) : null,
+                        child: const Text('Beli sekarang'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
       },
     ),

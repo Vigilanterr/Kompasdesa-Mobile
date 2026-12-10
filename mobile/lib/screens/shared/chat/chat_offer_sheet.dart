@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/app_helpers.dart';
+import '../../../core/app_theme.dart';
 import '../../../services/api.dart';
+import '../negotiation/negotiation_product_picker.dart';
 
 class ChatOfferSheet extends StatefulWidget {
   final int farmerId;
@@ -18,7 +20,6 @@ class ChatOfferSheet extends StatefulWidget {
 }
 
 class _ChatOfferSheetState extends State<ChatOfferSheet> {
-  late Future<List<dynamic>> _products = Api.farmerProducts(widget.farmerId);
   Map<String, dynamic>? _product;
   final _price = TextEditingController();
   final _qty = TextEditingController(text: '1');
@@ -40,6 +41,20 @@ class _ChatOfferSheetState extends State<ChatOfferSheet> {
     _qty.dispose();
     _note.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickProduct() async {
+    final selected = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => NegotiationProductPicker(farmerId: widget.farmerId),
+      ),
+    );
+    if (selected == null) return;
+    setState(() {
+      _product = selected;
+      _price.text = '${selected['harga'] ?? ''}';
+    });
   }
 
   Future<void> _submit() async {
@@ -93,56 +108,52 @@ class _ChatOfferSheetState extends State<ChatOfferSheet> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
-          FutureBuilder<List<dynamic>>(
-            future: _products,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError) {
-                return ErrorView(
-                  error: snapshot.error!,
-                  onRetry: () => setState(
-                    () => _products = Api.farmerProducts(widget.farmerId),
-                  ),
-                );
-              }
-              final products = List<dynamic>.from(snapshot.data ?? []);
-              if (products.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Petani ini belum punya produk.'),
-                );
-              }
-              _product ??= Map<String, dynamic>.from(products.first);
-              _price.text.isEmpty
-                  ? _price.text = '${_product?['harga'] ?? ''}'
-                  : null;
-              return DropdownButtonFormField<Map<String, dynamic>>(
-                initialValue: _product,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Produk'),
-                items: products.map((raw) {
-                  final product = Map<String, dynamic>.from(raw);
-                  return DropdownMenuItem<Map<String, dynamic>>(
-                    value: product,
-                    child: Text(
-                      '${product['nama_produk']} • ${rupiah(product['harga'])}/${product['satuan'] ?? ''}',
-                      overflow: TextOverflow.ellipsis,
+          InkWell(
+            onTap: _pickProduct,
+            borderRadius: AppTheme.radius,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: AppTheme.radius,
+                border: Border.all(color: AppTheme.border),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.inventory_2_outlined, color: AppTheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Produk',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                        Text(
+                          _product?['nama_produk']?.toString() ??
+                              'Pilih produk petani',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (_product != null)
+                          Text(
+                            '${rupiah(_product?['harga'])} / ${_product?['satuan'] ?? 'unit'}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                      ],
                     ),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _product = value;
-                    _price.text = '${value?['harga'] ?? ''}';
-                  });
-                },
-              );
-            },
+                  ),
+                  const Icon(Icons.chevron_right, color: AppTheme.textSecondary),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
